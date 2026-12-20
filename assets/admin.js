@@ -100,7 +100,7 @@
       var side = Math.min(img.naturalWidth, img.naturalHeight), out = Math.min(1200, side);
       var c = document.createElement('canvas'); c.width = c.height = out;
       var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, out, out); x.imageSmoothingQuality = 'high';
-      var sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) * 0.15; // keep head room: bias to top
+      var sx = (img.naturalWidth - side) / 2, sy = 0; // keep head room: bias to top
       x.drawImage(img, sx, sy, side, side, 0, 0, out, out);
       var q = 0.92;
       return (function step() { return canvasBlob(c, 'image/jpeg', q).then(function (b) { if (b.size > 1000000 && q > 0.6) { q -= 0.08; return step(); } return b; }); })();

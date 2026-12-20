@@ -58,7 +58,7 @@ window.MICCard = (function () {
   function loadFonts() {
     if (!document.fonts) return Promise.resolve();
     return Promise.all([
-      '800 60px "League Spartan"', '700 50px "League Spartan"', '700 40px "DM Sans"', 'italic 400 28px "DM Sans"',
+      '400 60px Lovelo', '800 60px "League Spartan"', '700 50px "League Spartan"', '700 40px "DM Sans"', 'italic 400 28px "DM Sans"',
       '700 30px Caladea', '400 30px Caladea'
     ].map(function (f) { return document.fonts.load(f, 'Mridha 0123'); })).catch(function () {});
   }
@@ -78,7 +78,7 @@ window.MICCard = (function () {
   function header(svg, x, tx, tw) {
     svg.appendChild(el('image', { href: 'logo.png', x: x, y: 43, width: 91, height: 91, preserveAspectRatio: 'xMidYMid meet' }));
     txt(svg, MIC.COMPANY.name, {
-      x: tx, y: 106, fill: C.maroon, 'font-family': '"League Spartan",sans-serif', 'font-weight': 800,
+      x: tx, y: 106, fill: C.maroon, 'font-family': 'Lovelo,"League Spartan",sans-serif', 'font-weight': 400,
       'font-size': 63, textLength: tw, lengthAdjust: 'spacingAndGlyphs'
     });
   }
@@ -109,7 +109,7 @@ window.MICCard = (function () {
     var g = el('g', { 'clip-path': 'url(#' + clipId + ')' });
     if (imgs.photo) {
       var s = Math.max(fw / imgs.photo.w, fh / imgs.photo.h), w = imgs.photo.w * s, h = imgs.photo.h * s;
-      g.appendChild(el('image', { href: imgs.photo.src, x: fx + (fw - w) / 2, y: fy - (h - fh) * 0.3, width: w, height: h, preserveAspectRatio: 'none' }));
+      g.appendChild(el('image', { href: imgs.photo.src, x: fx + (fw - w) / 2, y: fy, width: w, height: h, preserveAspectRatio: 'none' }));
     } else {
       g.appendChild(el('circle', { cx: 378, cy: 330, r: 80, fill: '#C9CBD1' }));
       g.appendChild(el('ellipse', { cx: 378, cy: 560, rx: 170, ry: 130, fill: '#C9CBD1' }));
