@@ -1,0 +1,17 @@
+[
+  {
+    "id": "EMP000080",
+    "name": "Md. Aminul Islam Shahin",
+    "designation": "Manager HR & Admin",
+    "department": "HR & Administration",
+    "bloodGroup": "O+",
+    "phone": "02-222274259-61",
+    "email": "mridha.mic@gmail.com",
+    "validTill": "31/12/2027",
+    "status": "Active",
+    "displayOrder": 1,
+    "photo": "photos/EMP000080.jpg",
+    "cardFront": "cards/EMP000080_front.jpg",
+    "cardBack": "cards/EMP000080_back.jpg"
+  }
+]
