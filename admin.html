@@ -87,11 +87,26 @@
         <div><label for="f_email">Employee email (profile only)</label><input id="f_email" type="email" autocomplete="off"></div>
         <div><label for="f_status">Status</label><select id="f_status"><option>Active</option><option>Inactive</option></select></div>
         <div><label for="f_order">Display order</label><input id="f_order" type="number" min="1" step="1" placeholder="Last"></div>
-        <div><label for="f_photo">Profile photo</label><input id="f_photo" type="file" accept="image/jpeg,image/png,image/webp,image/bmp"><p class="hint">Square 1200 × 1200 px headshot recommended. Saved as an optimized JPG.</p><div class="prev" id="photoPrev"></div></div>
-        <div><label for="f_sig">Signature</label><input id="f_sig" type="file" accept="image/png,image/jpeg,image/webp"><p class="hint">Transparent PNG about 1000 × 350 px preferred. Saved as PNG.</p><div class="prev" id="sigPrev"></div></div>
+        <div><label for="f_photo">Profile photo</label><input id="f_photo" type="file" accept="image/*"><p class="hint">Any image format. Cropped to the exact card frame shape (446 × 430). On browsers with face detection (Chrome/Edge) the head is centred automatically; otherwise the top of the picture is kept. Saved as an optimized JPG. iPhone HEIC photos are converted by the phone when chosen.</p><div class="prev" id="photoPrev"></div></div>
+        <div><label for="f_sig">Signature</label><input id="f_sig" type="file" accept="image/*"><p class="hint">Any image format. Blank margins are trimmed automatically so the signature fills its space. Saved as PNG.</p><div class="prev" id="sigPrev"></div></div>
       </div>
       <p class="hint">Mobile and email appear on the online profile only, never on the printed card.</p>
       <div class="row"><button class="p" type="button" id="saveEmp">Save to GitHub</button><button type="button" id="cancelEdit" hidden>Cancel edit</button></div>
+    </section>
+
+    <section class="card" id="bulk">
+      <h2>Bulk import (Excel)</h2>
+      <p class="hint">Step 1: download the template and fill one row per employee. Step 2: choose the Excel file and, optionally, the photo and signature files. Step 3: Preview, check the result, then Import. All changes are saved in one GitHub commit.</p>
+      <div class="row" style="margin-top:0"><button type="button" id="bulkTpl">Download Excel template</button></div>
+      <div class="grid" style="margin-top:12px">
+        <div><label for="b_xlsx">Excel file (.xlsx, .xls or .csv)</label><input id="b_xlsx" type="file" accept=".xlsx,.xls,.csv"><p class="hint">Use the “Employees” sheet. Photos and signatures are not needed in Excel.</p></div>
+        <div><label for="b_mode">If the Employee ID already exists</label><select id="b_mode"><option value="skip">Skip it (keep the existing record)</option><option value="update">Update it (blank cells keep the old value)</option></select></div>
+        <div><label for="b_photos">Photos (optional)</label><input id="b_photos" type="file" accept="image/*" multiple><p class="hint">Name each file by Employee ID: EMP000123.jpg. Any size; saved as an optimized JPG.</p><p class="hint" id="b_photosN"></p></div>
+        <div><label for="b_sigs">Signatures (optional)</label><input id="b_sigs" type="file" accept="image/*" multiple><p class="hint">Name each file by Employee ID: EMP000123.png. Saved as PNG.</p><p class="hint" id="b_sigsN"></p></div>
+      </div>
+      <div class="row"><button type="button" id="bulkPreview">Preview</button><button class="p" type="button" id="bulkRun" disabled>Import</button><button type="button" id="bulkClear">Clear</button></div>
+      <p class="hint">Photos can be added later: leave the Excel file empty, select only the image files, and press Preview. Images attach only to employees that already exist.</p>
+      <div id="bulkOut" style="margin-top:12px"></div>
     </section>
 
     <section class="card">
@@ -112,6 +127,7 @@
 <dialog id="dlg"><h2 id="dlgT"></h2><p id="dlgB"></p><div class="row"><button type="button" id="dlgNo">Cancel</button><button type="button" class="p d" id="dlgYes" style="background:var(--bad);color:#fff;border-color:var(--bad)">Confirm</button></div></dialog>
 <div id="busy" role="status" aria-live="polite"><span id="busyT">Working…</span></div>
 <div id="toast" role="alert"></div>
+<script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/common.js"></script>
 <script src="assets/admin.js"></script>
 </body>

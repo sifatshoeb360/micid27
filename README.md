@@ -32,8 +32,19 @@ GitHub → Settings → Developer settings → Personal access tokens → Fine-g
 Open `card.html?id=…` → **Download / Print PDF** → destination “Save as PDF” → Margins: None, Scale: 100%, Headers and footers: off, Background graphics: on. Result: 2 pages (front, back), each 55 × 85 mm. Tick “2 mm bleed” for 59 × 89 mm pages with the same trim.
 Browser PDFs are sRGB. They are not CMYK or PDF/X; a print shop that needs CMYK must convert in prepress.
 
+## Bulk import from Excel
+Admin → **Bulk import (Excel)**.
+1. **Download Excel template** and fill one row per employee (Employee ID and Full Name are required).
+2. Choose the Excel file. Photos and signatures are optional here.
+3. Optional: choose photo files and signature files. Name each file by Employee ID: `EMP000123.jpg` (photo) and `EMP000123.png` (signature). Files that do not match an ID are reported.
+4. Choose what happens when an ID already exists: **Skip** keeps the record, **Update** overwrites the fields you filled in (blank cells keep the old value).
+5. **Preview** shows every row with its result. Rows with errors are not imported. **Import** saves everything in one Git commit, so nothing is half-saved.
+
+Photos can be added later: leave the Excel file empty, select only the image files, press Preview, then Import. Images attach only to employees that already exist.
+Large batches with many photos take a while, because each image is uploaded in turn. GitHub limits how many content changes can be made per minute, so for 100 or more photos, import in batches.
+
 ## Vendored libraries and fonts
-`assets/vendor/qrcode.js` (qrcode-generator), `assets/vendor/JsBarcode.all.min.js`, and WOFF2 fonts in `assets/fonts/` (DM Sans, Caladea, League Spartan; all open fonts under the SIL OFL).
+`assets/vendor/qrcode.js` (qrcode-generator), `assets/vendor/JsBarcode.all.min.js`, `assets/vendor/xlsx.full.min.js` (SheetJS 0.18.5, Apache-2.0, see `xlsx-LICENSE.txt`), and WOFF2 fonts in `assets/fonts/` (DM Sans, Caladea, League Spartan; all open fonts under the SIL OFL).
 
 ## Updating the site later (keeps your employee data)
 Use `micid27-update.zip`. It has only the code (HTML, JS, fonts, vendor libraries, logo, authorized signature) and does NOT contain `data.json`, `photos/` or `signatures/`, so uploading it cannot overwrite your employees. Use `micid27-first-install.zip` only for a brand-new repository.

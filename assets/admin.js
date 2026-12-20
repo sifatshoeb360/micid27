@@ -94,29 +94,66 @@
   function decode(file) {
     return new Promise(function (res, rej) {
       var u = URL.createObjectURL(file), i = new Image();
-      i.onload = function () { URL.revokeObjectURL(u); res(i); };
+      i.onload = function () { URL.revokeObjectURL(u); if (!i.naturalWidth) { rej(new Error('“' + file.name + '” has no image size. Try another file.')); return; } res(i); };
       i.onerror = function () { URL.revokeObjectURL(u); rej(new Error('“' + file.name + '” could not be decoded as an image in this browser.')); };
       i.src = u;
     });
   }
   function canvasBlob(c, type, q) { return new Promise(function (res) { c.toBlob(res, type, q); }); }
+  var PHOTO_RATIO = 446 / 430; // card photo frame: width / height (see assets/card.js)
+  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function faceBox(img) {
+    if (typeof window.FaceDetector !== 'function') return Promise.resolve(null);
+    return new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }).detect(img)
+      .then(function (f) { return f && f.length ? f[0].boundingBox : null; }, function () { return null; });
+  }
+  /* Crop to the exact card frame shape. If the browser can find a face, the head is centred with room above it. */
   function normPhoto(file) {
     return decode(file).then(function (img) {
-      var side = Math.min(img.naturalWidth, img.naturalHeight), out = Math.min(1200, side);
-      var c = document.createElement('canvas'); c.width = c.height = out;
-      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, out, out); x.imageSmoothingQuality = 'high';
-      var sx = (img.naturalWidth - side) / 2, sy = 0; // keep head room: bias to top
-      x.drawImage(img, sx, sy, side, side, 0, 0, out, out);
-      var q = 0.92;
-      return (function step() { return canvasBlob(c, 'image/jpeg', q).then(function (b) { if (b.size > 1000000 && q > 0.6) { q -= 0.08; return step(); } return b; }); })();
+      var W = img.naturalWidth, H = img.naturalHeight;
+      return faceBox(img).then(function (fb) {
+        var cw, ch, cx, cy;
+        if (fb && fb.height > 0) {
+          ch = Math.min(H, fb.height / 0.42); cw = ch * PHOTO_RATIO;
+          if (cw > W) { cw = W; ch = cw / PHOTO_RATIO; }
+          cx = fb.x + fb.width / 2 - cw / 2; cy = fb.y - 0.18 * ch;
+        } else {
+          cw = Math.min(W, H * PHOTO_RATIO); ch = cw / PHOTO_RATIO;
+          cx = (W - cw) / 2; cy = 0; // no face data: keep the top of the picture
+        }
+        cx = clampN(cx, 0, W - cw); cy = clampN(cy, 0, H - ch);
+        var outW = Math.min(1200, Math.round(cw)), outH = Math.round(outW / PHOTO_RATIO);
+        var c = document.createElement('canvas'); c.width = outW; c.height = outH;
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, outW, outH); x.imageSmoothingQuality = 'high';
+        x.drawImage(img, cx, cy, cw, ch, 0, 0, outW, outH);
+        var q = 0.92;
+        return (function step() { return canvasBlob(c, 'image/jpeg', q).then(function (b) { if (b.size > 1000000 && q > 0.6) { q -= 0.08; return step(); } return b; }); })();
+      });
     });
   }
+  /* Trim the blank margin around the signature so it fills its box; keeps the ink exactly as drawn. */
   function normSig(file) {
     return decode(file).then(function (img) {
-      var k = Math.min(1, 1000 / img.naturalWidth), c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-      var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
-      return canvasBlob(c, 'image/png');
+      var k = Math.min(1, 1500 / img.naturalWidth), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h);
+      var d = x.getImageData(0, 0, w, h).data, minX = w, minY = h, maxX = -1, maxY = -1;
+      for (var yy = 0; yy < h; yy++) {
+        for (var xx = 0; xx < w; xx++) {
+          var i = (yy * w + xx) * 4;
+          if (d[i + 3] > 20 && (d[i] + d[i + 1] + d[i + 2]) / 3 < 235) {
+            if (xx < minX) minX = xx; if (xx > maxX) maxX = xx; if (yy < minY) minY = yy; if (yy > maxY) maxY = yy;
+          }
+        }
+      }
+      if (maxX < 0) return canvasBlob(c, 'image/png'); // nothing found: keep the whole picture
+      var pad = Math.round(0.03 * Math.max(maxX - minX, maxY - minY));
+      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+      maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+      var o = document.createElement('canvas'); o.width = maxX - minX + 1; o.height = maxY - minY + 1;
+      var ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high';
+      ox.drawImage(c, minX, minY, o.width, o.height, 0, 0, o.width, o.height);
+      return canvasBlob(o, 'image/png');
     });
   }
   function preview(inputId, prevId, kind) {
@@ -273,6 +310,307 @@
       });
     }).catch(function (e) { toast('Import failed: ' + e.message, 'err'); }).then(function () { busy(false); });
   });
+
+  /* ---------- bulk import: Excel rows + photos/signatures matched by Employee ID ---------- */
+  var BI = { photos: {}, sigs: {}, plan: null };
+  var BI_FIELDS = [
+    { k: 'id', h: 'Employee ID', a: ['id', 'employeeid', 'empid', 'employeeno', 'employeenumber'] },
+    { k: 'name', h: 'Full Name', a: ['name', 'fullname', 'employeename'] },
+    { k: 'designation', h: 'Designation', a: ['designation', 'title', 'position'] },
+    { k: 'department', h: 'Department', a: ['department', 'dept'] },
+    { k: 'bloodGroup', h: 'Blood Group', a: ['bloodgroup', 'blood', 'bg'] },
+    { k: 'validTill', h: 'Valid Till', a: ['validtill', 'validuntil', 'validity', 'expiry', 'expires'] },
+    { k: 'phone', h: 'Mobile', a: ['mobile', 'phone', 'phonenumber', 'contact'] },
+    { k: 'email', h: 'Email', a: ['email', 'emailaddress', 'mail'] },
+    { k: 'status', h: 'Status', a: ['status'] },
+    { k: 'displayOrder', h: 'Display Order', a: ['displayorder', 'order', 'serial', 'sequence'] }
+  ];
+  var BI_BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  var BI_ACTION = { 'new': 'New', 'update': 'Update', 'skip': 'Skipped (already exists)', 'images': 'Photo/signature only', 'error': 'Error: not imported' };
+
+  function nk(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function fieldOf(h) {
+    var k = nk(h);
+    for (var i = 0; i < BI_FIELDS.length; i++) { if (BI_FIELDS[i].a.indexOf(k) > -1) return BI_FIELDS[i].k; }
+    return null;
+  }
+  function idFromFileName(name) { return MIC.normId(String(name).replace(/\.[^.]+$/, '')); }
+  function isImage(f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp)$/i.test(f.name); }
+
+  function parseSheet(buf) {
+    var wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+    var name = wb.SheetNames.indexOf('Employees') > -1 ? 'Employees' : wb.SheetNames[0];
+    var ws = wb.Sheets[name];
+    if (!ws) throw new Error('The Excel file has no sheet.');
+    var grid = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, dateNF: 'dd/mm/yyyy', blankrows: true });
+    var hdr = -1, map = {};
+    for (var r = 0; r < Math.min(grid.length, 5) && hdr < 0; r++) {
+      var m = {};
+      (grid[r] || []).forEach(function (cell, c) { var f = fieldOf(cell); if (f && m[f] === undefined) m[f] = c; });
+      if (m.id !== undefined) { hdr = r; map = m; }
+    }
+    if (hdr < 0) throw new Error('Header row not found. The first column must be “Employee ID”. Use the template.');
+    var rows = [];
+    for (var i = hdr + 1; i < grid.length; i++) {
+      var line = grid[i] || [], o = { _line: i + 1 }, any = false;
+      BI_FIELDS.forEach(function (f) {
+        var v = map[f.k] === undefined ? '' : String(line[map[f.k]] == null ? '' : line[map[f.k]]).trim();
+        o[f.k] = v; if (v) any = true;
+      });
+      if (any) rows.push(o);
+    }
+    return rows;
+  }
+
+  function buildPlan(rows) {
+    var existing = {};
+    S.list.forEach(function (e) { existing[MIC.normId(e.id)] = e; });
+    var mode = $('b_mode').value, items = [], count = {}, inFile = {};
+    rows.forEach(function (r) { var id = MIC.normId(r.id); if (id) count[id] = (count[id] || 0) + 1; });
+
+    rows.forEach(function (r) {
+      var it = { line: r._line, id: MIC.normId(r.id), errors: [], warnings: [], action: '', rec: null, photo: null, sig: null };
+      inFile[it.id] = true;
+      if (!it.id) it.errors.push('Employee ID is empty');
+      else if (!/^[A-Z0-9][A-Z0-9_\-]*$/.test(it.id)) it.errors.push('Invalid ID (letters, numbers, - and _ only)');
+      else if (count[it.id] > 1) it.errors.push('This ID appears more than once in the file');
+      var name = MIC.clean(r.name);
+      if (!name) it.errors.push('Full Name is empty');
+      if (r.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) it.errors.push('Email looks invalid');
+      var st = nk(r.status), status = !st ? '' : st === 'active' ? 'Active' : st === 'inactive' ? 'Inactive' : null;
+      if (status === null) it.errors.push('Status must be Active or Inactive');
+      if (r.displayOrder !== '' && !isFinite(parseFloat(r.displayOrder))) it.errors.push('Display Order must be a number');
+      var bg = r.bloodGroup.toUpperCase().replace(/\s/g, '');
+      if (bg && BI_BLOOD.indexOf(bg) < 0) it.warnings.push('Blood group is unusual');
+      if (r.validTill && !/^\d{2}\/\d{2}\/\d{4}$/.test(r.validTill)) it.warnings.push('Valid Till should be dd/mm/yyyy');
+
+      it.rec = {
+        id: it.id, name: name, designation: MIC.clean(r.designation), department: MIC.clean(r.department),
+        bloodGroup: bg, validTill: MIC.clean(r.validTill), phone: MIC.clean(r.phone), email: MIC.clean(r.email),
+        status: status, displayOrder: r.displayOrder !== '' && isFinite(parseFloat(r.displayOrder)) ? parseFloat(r.displayOrder) : null
+      };
+
+      if (it.errors.length) it.action = 'error';
+      else if (existing[it.id]) it.action = mode === 'update' ? 'update' : 'skip';
+      else it.action = 'new';
+
+      var hasImg = !!(BI.photos[it.id] || BI.sigs[it.id]);
+      if (it.action === 'new' || it.action === 'update') {
+        it.photo = BI.photos[it.id] || null; it.sig = BI.sigs[it.id] || null;
+      } else if (it.action === 'skip' && hasImg) {
+        it.warnings.push('Photo/signature ignored: record kept. Choose Update mode to replace it');
+      }
+      items.push(it);
+    });
+
+    // photos or signatures with no Excel row: attach to an existing employee only
+    var extra = {};
+    Object.keys(BI.photos).concat(Object.keys(BI.sigs)).forEach(function (id) {
+      if (inFile[id] || extra[id]) return;
+      extra[id] = true;
+      var it = { line: '—', id: id, errors: [], warnings: [], action: 'images', rec: null, photo: BI.photos[id] || null, sig: BI.sigs[id] || null };
+      if (!existing[id]) { it.action = 'error'; it.errors.push('No employee with this ID. Add the row in Excel first'); }
+      items.push(it);
+    });
+    return { items: items, mode: mode };
+  }
+
+  function renderPreview(plan) {
+    var out = $('bulkOut'); out.innerHTML = '';
+    var c = { 'new': 0, update: 0, skip: 0, images: 0, error: 0 };
+    plan.items.forEach(function (it) { c[it.action]++; });
+    var sum = document.createElement('p'); sum.className = 'hint'; sum.style.color = 'var(--ink)';
+    sum.textContent = 'Preview: ' + c['new'] + ' new, ' + c.update + ' to update, ' + c.images + ' photo/signature only, ' +
+      c.skip + ' skipped, ' + c.error + ' with errors (these are NOT imported).';
+    out.appendChild(sum);
+    var wrap = document.createElement('div'); wrap.className = 'tw';
+    var t = document.createElement('table'); t.style.minWidth = '640px';
+    var head = t.createTHead().insertRow();
+    ['Row', 'Employee ID', 'Name', 'Action', 'Photo', 'Signature', 'Notes'].forEach(function (h) { var th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+    var body = t.createTBody();
+    plan.items.forEach(function (it) {
+      var tr = body.insertRow();
+      var vals = [it.line, it.id, it.rec ? it.rec.name : '', BI_ACTION[it.action], it.photo ? '✓' : '—', it.sig ? '✓' : '—',
+        it.errors.concat(it.warnings).join(' · ')];
+      vals.forEach(function (v, i) {
+        var td = tr.insertCell(); td.textContent = String(v == null ? '' : v);
+        if (i === 3) td.style.fontWeight = '700';
+        if (i === 3) td.style.color = it.action === 'error' ? 'var(--bad)' : it.action === 'skip' ? 'var(--muted)' : 'var(--ok)';
+      });
+    });
+    wrap.appendChild(t); out.appendChild(wrap);
+    $('bulkRun').disabled = !(c['new'] + c.update + c.images);
+  }
+
+  function bulkReset() {
+    BI.plan = null; $('bulkRun').disabled = true; $('bulkOut').innerHTML = '';
+  }
+  function bulkCollect(files, into) {
+    Array.prototype.forEach.call(files, function (f) {
+      if (!isImage(f)) return;
+      var id = idFromFileName(f.name); if (!id) return;
+      into[id] = f;
+    });
+    return Object.keys(into).length;
+  }
+  $('b_photos').addEventListener('change', function (e) {
+    BI.photos = {}; var n = bulkCollect(e.target.files, BI.photos); $('b_photosN').textContent = n + ' photo file(s) matched by ID. Re-run Preview.'; bulkReset();
+  });
+  $('b_sigs').addEventListener('change', function (e) {
+    BI.sigs = {}; var n = bulkCollect(e.target.files, BI.sigs); $('b_sigsN').textContent = n + ' signature file(s) matched by ID. Re-run Preview.'; bulkReset();
+  });
+  $('b_xlsx').addEventListener('change', bulkReset);
+  $('b_mode').addEventListener('change', bulkReset);
+
+  $('bulkPreview').addEventListener('click', function () {
+    if (typeof XLSX === 'undefined') { toast('Excel library did not load. Refresh the page.', 'err'); return; }
+    if (!S.list) { toast('Connect first.', 'err'); return; }
+    var f = $('b_xlsx').files[0];
+    var prep = f ? f.arrayBuffer().then(function (buf) { return parseSheet(buf); }) : Promise.resolve([]);
+    if (!f && !Object.keys(BI.photos).length && !Object.keys(BI.sigs).length) { toast('Choose an Excel file, or photo/signature files.', 'err'); return; }
+    prep.then(function (rows) {
+      BI.plan = buildPlan(rows);
+      renderPreview(BI.plan);
+    }).catch(function (e) { toast('Could not read the file: ' + e.message, 'err'); });
+  });
+
+  $('bulkClear').addEventListener('click', function () {
+    ['b_xlsx', 'b_photos', 'b_sigs'].forEach(function (id) { $(id).value = ''; });
+    BI.photos = {}; BI.sigs = {}; $('b_photosN').textContent = ''; $('b_sigsN').textContent = ''; bulkReset();
+  });
+
+  $('bulkTpl').addEventListener('click', function () {
+    if (typeof XLSX === 'undefined') { toast('Excel library did not load. Refresh the page.', 'err'); return; }
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.aoa_to_sheet([BI_FIELDS.map(function (f) { return f.h; })]);
+    ws['!cols'] = BI_FIELDS.map(function (f) { return { wch: Math.max(14, f.h.length + 4) }; });
+    XLSX.utils.book_append_sheet(wb, ws, 'Employees');
+    var notes = [
+      ['How to fill the Employees sheet'],
+      ['1. One row per employee. Employee ID is required and must be unique, e.g. EMP000123.'],
+      ['2. Full Name is required. All other columns are optional.'],
+      ['3. Status: Active or Inactive. Blank means Active.'],
+      ['4. Valid Till: dd/mm/yyyy, e.g. 31/12/2027.'],
+      ['5. Blood Group: A+, A-, B+, B-, AB+, AB-, O+ or O-.'],
+      ['6. Mobile and Email appear on the online profile only, never on the printed card.'],
+      ['7. Display Order: a number used for sorting. Blank means the employee is added at the end.'],
+      ['8. Photos and signatures are NOT in this sheet. Upload them in the Bulk import section, named by Employee ID: EMP000123.jpg and EMP000123.png.'],
+      ['9. In Update mode, a blank cell keeps the existing value.'],
+      ['10. Photos can be uploaded later. Leave the Excel file empty and select only the image files.']
+    ];
+    var wn = XLSX.utils.aoa_to_sheet(notes); wn['!cols'] = [{ wch: 120 }];
+    XLSX.utils.book_append_sheet(wb, wn, 'Instructions');
+    XLSX.writeFile(wb, 'mic-employee-template.xlsx');
+  });
+
+  /* One atomic commit: blobs -> tree -> commit -> move branch. Re-reads head so nothing newer is overwritten. */
+  function gitCommit(message, files, applyFn) {
+    function attempt(n) {
+      return gh(base() + '/git/ref/heads/' + enc(S.branch)).then(function (ref) {
+        var head = ref.object.sha;
+        return gh(base() + '/git/commits/' + head).then(function (hc) {
+          return gh(base() + '/contents/data.json?ref=' + head + '&t=' + Date.now()).catch(function (e) {
+            if (e.status === 404) return null; throw e;
+          }).then(function (f) {
+            var cur = f ? JSON.parse(fromB64utf8(f.content)) : [];
+            if (!Array.isArray(cur)) throw new Error('data.json on GitHub is not an array; nothing was changed.');
+            var next = applyFn(cur.slice());
+            var all = files.concat([{ path: 'data.json', b64: b64utf8(JSON.stringify(next, null, 2) + '\n') }]);
+            var tree = [];
+            return all.reduce(function (p, fl) {
+              return p.then(function () {
+                return gh(base() + '/git/blobs', { method: 'POST', body: { content: fl.b64, encoding: 'base64' } }).then(function (b) {
+                  tree.push({ path: fl.path, mode: '100644', type: 'blob', sha: b.sha });
+                  busy(true, 'Uploading ' + tree.length + ' of ' + all.length + '…');
+                });
+              });
+            }, Promise.resolve()).then(function () {
+              return gh(base() + '/git/trees', { method: 'POST', body: { base_tree: hc.tree.sha, tree: tree } });
+            }).then(function (t) {
+              return gh(base() + '/git/commits', { method: 'POST', body: { message: message, tree: t.sha, parents: [head] } });
+            }).then(function (nc) {
+              return gh(base() + '/git/refs/heads/' + enc(S.branch), { method: 'PATCH', body: { sha: nc.sha, force: false } });
+            }).then(function () { return next; });
+          });
+        });
+      }).catch(function (e) {
+        if (n < 2 && (e.status === 409 || e.status === 422)) return attempt(n + 1);
+        throw e;
+      });
+    }
+    return attempt(0);
+  }
+
+  function applyBulk(list, todo, mode) {
+    var idx = {};
+    list.forEach(function (e, i) { idx[MIC.normId(e.id)] = i; });
+    var maxOrd = list.reduce(function (m, e) { var o = parseFloat(e.displayOrder); return isFinite(o) && o > m ? o : m; }, 0);
+    todo.forEach(function (it) {
+      var i = idx[it.id];
+      var photoPath = it.photo ? 'photos/' + it.id + '.jpg' : null, sigPath = it.sig ? 'signatures/' + it.id + '.png' : null;
+      if (it.action === 'images') {
+        if (i === undefined) throw new Error(it.id + ' is no longer in data.json.');
+        if (photoPath) list[i].photo = photoPath;
+        if (sigPath) list[i].signature = sigPath;
+        return;
+      }
+      if (i !== undefined) {
+        if (mode !== 'update') return; // record was added meanwhile: keep it
+        var cur = list[i], src = it.rec;
+        Object.keys(src).forEach(function (k) { if (src[k] !== '' && src[k] != null) cur[k] = src[k]; });
+        if (photoPath) cur.photo = photoPath;
+        if (sigPath) cur.signature = sigPath;
+      } else {
+        var rec = it.rec;
+        rec.status = rec.status || 'Active';
+        if (rec.displayOrder == null) { maxOrd += 1; rec.displayOrder = maxOrd; }
+        else if (rec.displayOrder > maxOrd) maxOrd = rec.displayOrder;
+        rec.photo = photoPath || ''; rec.signature = sigPath || '';
+        list.push(rec); idx[it.id] = list.length - 1;
+      }
+    });
+    return list;
+  }
+
+  $('bulkRun').addEventListener('click', function () {
+    var plan = BI.plan; if (!plan) return;
+    var todo = plan.items.filter(function (it) { return it.action === 'new' || it.action === 'update' || it.action === 'images'; });
+    if (!todo.length) { toast('Nothing to import.', 'err'); return; }
+    var c = { 'new': 0, update: 0, images: 0 };
+    todo.forEach(function (it) { c[it.action]++; });
+    confirmBox('Import ' + todo.length + ' change(s)?',
+      'New: ' + c['new'] + '. Updated: ' + c.update + '. Photo/signature only: ' + c.images + '. Rows with errors are skipped. Everything is saved in one Git commit.', 'Import')
+      .then(function (ok) { if (ok) return doBulk(plan, todo); });
+  });
+
+  function doBulk(plan, todo) {
+    busy(true, 'Preparing images…');
+    var imgs = [];
+    todo.forEach(function (it) {
+      if (it.photo) imgs.push({ id: it.id, kind: 'photo', file: it.photo });
+      if (it.sig) imgs.push({ id: it.id, kind: 'sig', file: it.sig });
+    });
+    var files = [];
+    return imgs.reduce(function (p, job) {
+      return p.then(function () {
+        busy(true, 'Preparing image ' + (files.length + 1) + ' of ' + imgs.length + '…');
+        var conv = job.kind === 'photo' ? normPhoto(job.file) : normSig(job.file);
+        return conv.then(blobB64).then(function (b64) {
+          files.push({ path: (job.kind === 'photo' ? 'photos/' + job.id + '.jpg' : 'signatures/' + job.id + '.png'), b64: b64 });
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      busy(true, 'Saving to GitHub…');
+      var msg = 'Bulk import: ' + todo.length + ' change(s)';
+      return gitCommit(msg, files, function (list) { return applyBulk(list, todo, plan.mode); });
+    }).then(function (list) {
+      S.list = list; BI.plan = null; $('bulkRun').disabled = true; renderRows();
+      $('bulkOut').innerHTML = ''; $('bulkOut').textContent = 'Done. Imported ' + todo.length + ' change(s). Data is now ' + list.length + ' employees.';
+      toast('Bulk import saved (' + todo.length + ' change(s)).');
+    }).catch(function (e) {
+      toast('Import failed: ' + e.message + ' GitHub was not changed.', 'err');
+    }).then(function () { busy(false); });
+  }
 
   /* ---------- session ---------- */
   function connect() {
