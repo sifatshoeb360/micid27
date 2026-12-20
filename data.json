@@ -12,5 +12,19 @@
     "displayOrder": 1,
     "photo": "photos/EMP000080.jpg",
     "signature": "signatures/EMP000080.png"
+  },
+  {
+    "id": "EMP000072",
+    "name": "Shoeb Arefin Sifat",
+    "designation": "Executive, IT",
+    "department": "Processing",
+    "bloodGroup": "A+",
+    "validTill": "31/12/2027",
+    "phone": "",
+    "email": "",
+    "status": "Active",
+    "displayOrder": 10,
+    "photo": "photos/EMP000072.jpg",
+    "signature": "signatures/EMP000072.png"
   }
 ]
