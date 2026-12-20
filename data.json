@@ -239,7 +239,7 @@
   },
   {
     "id": "EMP000083",
-    "name": "Dipok Humar Roy",
+    "name": "Dipok Kumar Roy",
     "designation": "Asst. Manager, Acc. & Audit",
     "department": "",
     "bloodGroup": "B+",
@@ -249,6 +249,6 @@
     "status": "Active",
     "displayOrder": 7,
     "photo": "photos/EMP000083.jpg",
-    "signature": ""
+    "signature": "signatures/EMP000083.png"
   }
 ]
