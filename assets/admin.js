@@ -74,13 +74,7 @@
   }
   /* read-modify-write with the freshest SHA; retry once on conflict */
   function mutate(fn, message) {
-    function attempt(n) {
-      return readData().then(function (cur) {
-        var next = fn(cur.list.slice());
-        return writeData(next, cur.sha, message).then(function () { return next; });
-      }).catch(function (e) { if (n < 1 && (e.status === 409 || e.status === 422)) return attempt(n + 1); throw e; });
-    }
-    return attempt(0);
+    return gitCommit(message, [], fn); // one commit: head re-read, data.json rebuilt, branch moved
   }
   function putFile(path, b64, message) {
     return gh(base() + '/contents/' + enc(path) + '?ref=' + encodeURIComponent(S.branch) + '&t=' + Date.now()).then(function (f) { return f.sha; }, function (e) { if (e.status === 404) return null; throw e; })
@@ -235,32 +229,28 @@
     if (!id) { toast('Employee ID is required.', 'err'); $('f_id').focus(); return; }
     if (!/^[A-Z0-9][A-Z0-9_\-]*$/.test(id)) { toast('Employee ID may only use letters, numbers, hyphen and underscore.', 'err'); return; }
     var editing = S.editing, photoF = S.newPhoto, sigF = S.newSig;
-    busy(true, 'Saving to GitHub…');
-    var photoPath, sigPath;
-    readData().then(function (cur) {
-      var existing = cur.list.filter(function (e) { return MIC.normId(e.id) === id; })[0];
-      if (!editing && existing) throw new Error('Employee ID ' + id + ' already exists. Use Edit instead.');
-      var prev = existing || {};
-      photoPath = prev.photo || ''; sigPath = prev.signature || '';
-      var jobs = [];
-      if (photoF) { photoPath = 'photos/' + id + '.jpg'; jobs.push(normPhoto(photoF).then(blobB64).then(function (b) { return putFile(photoPath, b, 'Update photo for ' + id); })); }
-      if (sigF) { sigPath = 'signatures/' + id + '.png'; jobs.push(normSig(sigF).then(blobB64).then(function (b) { return putFile(sigPath, b, 'Update signature for ' + id); })); }
-      return Promise.all(jobs);
-    }).then(function () {
-      return mutate(function (list) {
+    busy(true, 'Preparing…');
+    var files = [], jobs = [];
+    if (photoF) jobs.push(normPhoto(photoF).then(blobB64).then(function (b) { files.push({ path: 'photos/' + id + '.jpg', b64: b }); }));
+    if (sigF) jobs.push(normSig(sigF).then(blobB64).then(function (b) { files.push({ path: 'signatures/' + id + '.png', b64: b }); }));
+    Promise.all(jobs).then(function () {
+      busy(true, 'Saving to GitHub…');
+      return gitCommit((editing ? 'Update employee ' : 'Add employee ') + id, files, function (list) {
         var i = list.findIndex(function (e) { return MIC.normId(e.id) === id; });
-        if (!editing && i > -1) throw new Error('Employee ID ' + id + ' already exists.');
+        if (!editing && i > -1) throw new Error('Employee ID ' + id + ' already exists. Use Edit instead.');
         var prev = i > -1 ? list[i] : {};
         var ord = parseFloat($('f_order').value);
         if (!isFinite(ord)) ord = isFinite(parseFloat(prev.displayOrder)) ? parseFloat(prev.displayOrder) : list.reduce(function (m, e) { return Math.max(m, parseFloat(e.displayOrder) || 0); }, 0) + 1;
         var rec = {
           id: id, name: $('f_name').value.trim(), designation: $('f_des').value.trim(), department: $('f_dep').value.trim(),
           bloodGroup: $('f_bg').value.trim(), validTill: $('f_valid').value.trim(), phone: $('f_phone').value.trim(), email: $('f_email').value.trim(),
-          status: $('f_status').value, displayOrder: ord, photo: photoPath || '', signature: sigPath || ''
+          status: $('f_status').value, displayOrder: ord,
+          photo: photoF ? 'photos/' + id + '.jpg' : (prev.photo || ''),
+          signature: sigF ? 'signatures/' + id + '.png' : (prev.signature || '')
         };
         if (i > -1) list[i] = rec; else list.push(rec);
         return list;
-      }, (editing ? 'Update employee ' : 'Add employee ') + id);
+      });
     }).then(function (list) {
       S.list = list; resetForm(); renderRows(); toast('Saved ' + id + '. Profile: ' + MIC.profileUrl(id));
     }).catch(function (e) { toast(e.message, 'err'); }).then(function () { busy(false); });
