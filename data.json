@@ -103,13 +103,13 @@
     "designation": "Asst. Manager, Accounts",
     "department": "",
     "bloodGroup": "AB+",
-    "validTill": "12/31/27",
+    "validTill": "12/31/2027",
     "phone": "",
     "email": "",
     "status": "Active",
     "displayOrder": 6,
-    "photo": "",
-    "signature": ""
+    "photo": "photos/EMP000005.jpg",
+    "signature": "signatures/EMP000005.png"
   },
   {
     "id": "EMP000059",
