@@ -1,7 +1,99 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ID Card | MRIDHA GROUP</title><style>
-*{box-sizing:border-box}body{margin:0;background:#e8eaee;color:#5b0821;font-family:Arial,sans-serif}.toolbar{position:sticky;top:0;z-index:20;display:flex;justify-content:center;gap:12px;padding:13px;background:#fff;box-shadow:0 2px 12px #0002}.toolbar a,.toolbar button{border:0;border-radius:9px;padding:11px 18px;color:#fff;background:#5b0821;text-decoration:none;font-weight:700;cursor:pointer}.deck{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:28px;padding:28px}.card{position:relative;width:55mm;height:85mm;overflow:hidden;background:#fff;box-shadow:0 8px 28px #0003}.template{position:absolute;inset:0;width:100%;height:100%;z-index:0}.emp-photo{position:absolute;z-index:1;left:24.46%;top:15.94%;width:67.38%;height:42.23%;object-fit:cover;object-position:center top;border-radius:7.2%}.name{position:absolute;z-index:2;left:23.85%;top:59.75%;width:72.5%;height:5%;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-family:Arial,sans-serif;font-size:4.2mm;font-weight:700;letter-spacing:-.18mm}.designation{position:absolute;z-index:2;left:23.85%;top:65.45%;width:71%;white-space:nowrap;overflow:hidden;font-size:3mm;font-style:italic}.blood,.empid{position:absolute;z-index:2;left:23.85%;width:72%;font-family:Georgia,serif;font-size:3.35mm;font-weight:700;white-space:nowrap}.blood{top:70.7%}.empid{top:75.3%}.emp-sign{position:absolute;z-index:2;left:42%;top:78.2%;width:35%;height:7.2%;object-fit:contain}.sig-label{position:absolute;z-index:2;left:42%;top:85.8%;width:35%;text-align:center;border-top:.25mm dotted #5b0821;font:700 1.9mm Georgia,serif;white-space:nowrap}.barcode{position:absolute;z-index:2;left:28%;top:89.1%;width:60%;height:6.1%}.valid{position:absolute;z-index:2;left:33%;top:18.85%;width:53%;text-align:center;color:#fff;font:700 3.2mm Georgia,serif;white-space:nowrap}.qr{position:absolute;z-index:2;left:45.5%;top:58%;width:27%;height:17.5%;display:grid;place-items:center}.qr img,.qr canvas{width:100%!important;height:auto!important;image-rendering:pixelated}.missing{padding:60px;text-align:center}.optional:empty{display:none}@page{size:55mm 85mm;margin:0}@media print{body{background:#fff}.toolbar{display:none}.deck{display:block;padding:0}.card{margin:0;box-shadow:none;break-after:page;page-break-after:always}.card:last-child{break-after:auto;page-break-after:auto}}
-</style></head><body><div class="toolbar"><a id="profile">← Profile</a><button onclick="window.print()">Download / Print PDF</button></div><main id="deck" class="deck"><div class="missing">Loading…</div></main><script src="assets/vendor/qrcode.min.js"></script><script src="assets/vendor/JsBarcode.all.min.js"></script><script>
-'use strict';const id=(new URLSearchParams(location.search).get('id')||'').trim().toUpperCase(),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));document.getElementById('profile').href=`./?id=${encodeURIComponent(id)}`;function profileURL(){const u=new URL('./',location.href);u.search=`?id=${encodeURIComponent(id)}`;return u.href}function fit(el,min=9){let size=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&size>min){size-=.5;el.style.fontSize=size+'px'}}
-function render(e){const photo=e.photo||`photos/${e.id}.jpg`,sig=e.signature||`signatures/${e.id}.png`;document.title=`${e.id} ID Card`;document.getElementById('deck').innerHTML=`<section class="card"><img class="template" src="assets/templates/front.png"><img class="emp-photo" src="${esc(photo)}"><div class="name">${esc(e.name||e.id)}</div><div class="designation optional">${esc(e.designation)}</div><div class="blood optional">${e.bloodGroup?`Blood Group: ${esc(e.bloodGroup)}`:''}</div><div class="empid">Employee ID: ${esc(e.id)}</div><img class="emp-sign" src="${esc(sig)}" onerror="this.style.visibility='hidden'"><div class="sig-label">Card Holder’s Signature</div><svg id="barcode" class="barcode"></svg></section><section class="card"><img class="template" src="assets/templates/back.png"><div class="valid optional">${e.validTill?`Valid Till ${esc(e.validTill)}`:''}</div><div class="qr" id="qr"></div></section>`;document.querySelectorAll('.name,.designation,.blood,.empid,.valid').forEach(x=>fit(x,7));try{JsBarcode('#barcode',e.id,{format:'CODE128',displayValue:false,margin:0,height:48,width:1.5,background:'#fff',lineColor:'#000'})}catch{}new QRCode(document.getElementById('qr'),{text:profileURL(),width:220,height:220,colorDark:'#111',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.L})}
-if(!id)document.getElementById('deck').innerHTML='<div class="missing">Employee ID is missing.</div>';else fetch(`data.json?t=${Date.now()}`,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Could not load employee data');return r.json()}).then(d=>{const a=Array.isArray(d)?d:d.employees||[],e=a.find(x=>String(x.id).toUpperCase()===id);if(!e)throw Error('Employee not found');render(e)}).catch(x=>document.getElementById('deck').innerHTML=`<div class="missing">${esc(x.message)}</div>`);
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ID Card | MRIDHA GROUP</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+  :root{--maroon:#4E071B;--bg:#F4F5F7;--ink:#1d1d22}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif}
+  .bar{background:var(--maroon);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .bar h1{font-size:1.05rem;margin:0;font-weight:700}
+  .bar small{display:block;font-weight:400;opacity:.8}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button,.btn{font:inherit;font-weight:700;border:0;border-radius:8px;padding:11px 18px;cursor:pointer;text-decoration:none;display:inline-block}
+  .primary{background:#F6A622;color:#2a0510;font-size:1rem}
+  .ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+  button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  label.opt{font-size:.9rem;display:flex;gap:6px;align-items:center}
+  main{padding:24px 16px 40px;display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+  .side{text-align:center}
+  .side h2{font-size:.9rem;margin:0 0 8px;font-weight:700}
+  .sheet{box-shadow:0 2px 14px rgba(0,0,0,.18);display:inline-block;line-height:0;background:#fff}
+  .sheet svg{width:min(330px,86vw);height:auto;display:block}
+  .note{max-width:720px;margin:0 auto 30px;padding:0 16px;font-size:.85rem;line-height:1.5;color:#444}
+  #msg{padding:60px 20px;text-align:center}
+  #msg h2{color:var(--maroon)}
+  @page{size:55mm 85mm;margin:0}
+  @media print{
+    html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .bar,.note,.side h2,#msg,#mic-measure{display:none!important}
+    main{display:block;padding:0;margin:0}
+    .side{display:block;margin:0;padding:0}
+    .sheet{box-shadow:none;display:block;margin:0;page-break-after:always;break-after:page;overflow:hidden}
+    .side:last-child .sheet{page-break-after:auto;break-after:auto}
+    .sheet svg{width:55mm;height:85mm}
+    body.bleed .sheet svg{width:59mm;height:89mm}
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>ID Card <small id="who"></small></h1>
+  <div class="actions">
+    <label class="opt"><input type="checkbox" id="bleed"> 2 mm bleed (59 × 89 mm)</label>
+    <a class="btn ghost" id="profileLink" href="./">Profile</a>
+    <button class="primary" id="printBtn" type="button">Download / Print PDF</button>
+  </div>
+</header>
+<div id="msg" hidden></div>
+<main id="cards" hidden>
+  <section class="side"><h2>Front</h2><div class="sheet" id="front"></div></section>
+  <section class="side"><h2>Back</h2><div class="sheet" id="back"></div></section>
+</main>
+<p class="note" id="printNote">
+  <strong>To save the PDF:</strong> click “Download / Print PDF”, choose “Save as PDF” as the destination, set Margins to <em>None</em>, Scale to <em>100%</em>, turn <em>Headers and footers</em> off and <em>Background graphics</em> on. The file has two pages, each exactly 55 × 85 mm (front, then back).
+  Browser PDFs are sRGB, not CMYK or PDF/X. If your print shop needs CMYK, they must convert the file in prepress.
+</p>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="assets/vendor/JsBarcode.all.min.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/card.js"></script>
+<script>
+(function () {
+  'use strict';
+  var params = new URLSearchParams(location.search);
+  var id = MIC.normId(params.get('id'));
+  var msg = document.getElementById('msg'), cards = document.getElementById('cards');
+  var bleedBox = document.getElementById('bleed'), pageStyle = document.createElement('style');
+  document.head.appendChild(pageStyle);
+  function fail(t, d) { msg.hidden = false; msg.innerHTML = '<h2>' + MIC.esc(t) + '</h2><p>' + MIC.esc(d) + '</p><p><a href="./">Open employee directory</a></p>'; document.getElementById('printBtn').disabled = true; }
+
+  function draw(emp) {
+    var bleed = bleedBox.checked;
+    document.body.classList.toggle('bleed', bleed);
+    pageStyle.textContent = '@page{size:' + (bleed ? '59mm 89mm' : '55mm 85mm') + ';margin:0}';
+    return MICCard.render(emp, document.getElementById('front'), document.getElementById('back'), { bleed: bleed });
+  }
+
+  if (!id) { fail('No employee ID', 'Open this page as card.html?id=EMP000080.'); return; }
+  document.getElementById('profileLink').href = './?id=' + encodeURIComponent(id);
+
+  MIC.loadEmployees().then(function (list) {
+    var emp = list.filter(function (e) { return e.id === id; })[0];
+    if (!emp) { fail('Employee not found', 'No employee with ID ' + id + ' exists in the directory.'); return; }
+    document.title = 'ID Card ' + emp.id + ' | MRIDHA GROUP';
+    document.getElementById('who').textContent = (emp.name ? emp.name + ' · ' : '') + emp.id;
+    cards.hidden = false;
+    bleedBox.addEventListener('change', function () { draw(emp); });
+    document.getElementById('printBtn').addEventListener('click', function () {
+      draw(emp).then(function () { window.print(); });
+    });
+    return draw(emp);
+  }).catch(function (e) { fail('Could not load the card', e.message); });
+})();
+</script>
+</body>
+</html>

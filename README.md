@@ -1,29 +1,36 @@
-# MRIDHA GROUP Employee ID System
+# MRIDHA GROUP Digital Employee ID System
 
-A static employee verification and GitHub-powered admin system. No backend server is required.
+Static site for GitHub Pages: employee directory, verified public profiles, automatic printable ID cards (55 × 85 mm) and an admin dashboard that writes to GitHub.
 
-## Deploy on GitHub Pages
+## URLs (after publishing)
+- Directory: https://sifatshoeb360.github.io/micid27/
+- Admin: https://sifatshoeb360.github.io/micid27/admin.html
+- Sample profile: https://sifatshoeb360.github.io/micid27/?id=EMP000080
+- Sample card: https://sifatshoeb360.github.io/micid27/card.html?id=EMP000080
 
-1. Create a **public GitHub repository** (for example, `employee-id`).
-2. Upload everything in this folder to the repository root, preserving `photos/` and `cards/`.
-3. In the repository, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**, select `main` and `/ (root)`, then save.
-5. After deployment, use a permanent employee link such as:
-   `https://YOUR-USERNAME.github.io/employee-id/index.html?id=EMP000080`
-6. Replace the included placeholder `logo.png`, photo, and card images with official JPG/PNG files using the same names.
+## Set up GitHub Pages
+1. Create the repository `micid27` under `sifatshoeb360`.
+2. Upload everything in this folder to the repository root (keep the folder structure).
+3. Settings → Pages → Deploy from a branch → your default branch, folder `/ (root)`.
+4. Wait a minute, then open the directory URL.
 
-## Admin setup
+## Fine-grained token for Admin
+GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate.
+- Repository access: **Only select repositories** → `micid27`
+- Permissions: **Contents: Read and write**, **Metadata: Read-only**
+- Paste the token on the Admin page. It is kept only in that browser (localStorage); use **Logout** to remove it. Never put it in source files.
 
-Open `admin.html` on the deployed site. Create a fine-grained GitHub Personal Access Token restricted to this repository with **Contents: Read and write** permission. Enter the repository owner, repository name, and token.
+## How it works
+- `data.json` is the database. Only `id` is required; every other field is optional and hidden when empty.
+- Photos are saved to `photos/{ID}.jpg`, signatures to `signatures/{ID}.png`. Cards and PDFs are never stored; they are drawn in the browser from the data.
+- The profile URL depends only on the Employee ID, so edits never change it. The QR code contains only that URL (error correction L). The barcode is Code 128 of the Employee ID.
+- Employee phone and email appear on the online profile only. The card always shows the fixed company contact details.
+- Every save re-reads `data.json` and its SHA first, then commits. Old versions stay in Git history (restore from the commit list on GitHub). Admin also has Export and Import.
+- Deleting an employee removes only the `data.json` record; the photo and signature files stay in the repository.
 
-Important: the token is stored in browser `localStorage`, as requested. Use the dashboard only on a trusted private device, keep the token narrowly scoped, set an expiration, and log out when finished. GitHub Pages is public; never put a PAT directly into source files.
+## Printing the card
+Open `card.html?id=…` → **Download / Print PDF** → destination “Save as PDF” → Margins: None, Scale: 100%, Headers and footers: off, Background graphics: on. Result: 2 pages (front, back), each 55 × 85 mm. Tick “2 mm bleed” for 59 × 89 mm pages with the same trim.
+Browser PDFs are sRGB. They are not CMYK or PDF/X; a print shop that needs CMYK must convert in prepress.
 
-## Adding records manually
-
-Each record in `data.json` uses a permanent unique `id`. Matching assets should be:
-
-- `photos/{ID}.jpg`
-- `cards/{ID}_front.jpg`
-- `cards/{ID}_back.jpg`
-
-Never change an existing employee ID after printing its QR code. Other details and images can be updated safely.
+## Vendored libraries and fonts
+`assets/vendor/qrcode.js` (qrcode-generator), `assets/vendor/JsBarcode.all.min.js`, and WOFF2 fonts in `assets/fonts/` (DM Sans, Caladea, League Spartan; all open fonts under the SIL OFL).

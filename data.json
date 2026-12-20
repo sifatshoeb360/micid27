@@ -11,7 +11,6 @@
     "status": "Active",
     "displayOrder": 1,
     "photo": "photos/EMP000080.jpg",
-    "cardFront": "cards/EMP000080_front.jpg",
-    "cardBack": "cards/EMP000080_back.jpg"
+    "signature": "signatures/EMP000080.png"
   }
 ]
