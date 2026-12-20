@@ -91,7 +91,7 @@
     document.getElementById('printBtn').addEventListener('click', function () {
       draw(emp).then(function () { window.print(); });
     });
-    return draw(emp);
+    return draw(emp).then(function () { if (params.get('print') === '1') setTimeout(function () { window.print(); }, 400); });
   }).catch(function (e) { fail('Could not load the card', e.message); });
 })();
 </script>

@@ -34,3 +34,6 @@ Browser PDFs are sRGB. They are not CMYK or PDF/X; a print shop that needs CMYK 
 
 ## Vendored libraries and fonts
 `assets/vendor/qrcode.js` (qrcode-generator), `assets/vendor/JsBarcode.all.min.js`, and WOFF2 fonts in `assets/fonts/` (DM Sans, Caladea, League Spartan; all open fonts under the SIL OFL).
+
+## Updating the site later (keeps your employee data)
+Use `micid27-update.zip`. It has only the code (HTML, JS, fonts, vendor libraries, logo, authorized signature) and does NOT contain `data.json`, `photos/` or `signatures/`, so uploading it cannot overwrite your employees. Use `micid27-first-install.zip` only for a brand-new repository.

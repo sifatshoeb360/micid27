@@ -56,7 +56,11 @@
 
   /* fetch latest data.json + SHA from the default branch */
   function readData() {
-    return gh(base() + '/contents/data.json?ref=' + encodeURIComponent(S.branch) + '&t=' + Date.now()).then(function (f) {
+    return gh(base() + '/contents/data.json?ref=' + encodeURIComponent(S.branch) + '&t=' + Date.now()).catch(function (e) {
+      if (e.status === 404) return null; // first run: data.json does not exist yet, it is created on first save
+      throw e;
+    }).then(function (f) {
+      if (!f) return { sha: null, list: [] };
       var arr;
       try { arr = JSON.parse(fromB64utf8(f.content)); } catch (e) { throw new Error('data.json on GitHub is not valid JSON; nothing was changed.'); }
       if (!Array.isArray(arr)) throw new Error('data.json on GitHub is not an array; nothing was changed.');
@@ -64,7 +68,8 @@
     });
   }
   function writeData(list, sha, message) {
-    var body = { message: message, content: b64utf8(JSON.stringify(list, null, 2) + '\n'), sha: sha, branch: S.branch };
+    var body = { message: message, content: b64utf8(JSON.stringify(list, null, 2) + '\n'), branch: S.branch };
+    if (sha) body.sha = sha;
     return gh(base() + '/contents/data.json', { method: 'PUT', body: body });
   }
   /* read-modify-write with the freshest SHA; retry once on conflict */

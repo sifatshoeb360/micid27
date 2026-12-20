@@ -55,6 +55,10 @@
   .btn.s{background:#fff;color:var(--maroon)}
   .err{max-width:520px;margin:30px auto;background:#fff;border-radius:14px;padding:28px;text-align:center;box-shadow:0 1px 8px rgba(0,0,0,.1);border-top:6px solid var(--maroon)}
   .err h1{color:var(--maroon);font-size:1.3rem}
+  .cardbox{margin:18px 0 4px}
+  .cardbox h2{font-size:.85rem;color:var(--muted);margin:14px 0 6px;font-weight:700}
+  .cardbox .sheet{display:inline-block;line-height:0;box-shadow:0 2px 12px rgba(0,0,0,.2);background:#fff}
+  .cardbox svg{width:min(300px,80vw);height:auto;display:block}
   footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 30px}
 </style>
 </head>
@@ -65,7 +69,10 @@
 </header>
 <main id="app" aria-live="polite"><p class="empty">Loading…</p></main>
 <footer id="foot"></footer>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="assets/vendor/JsBarcode.all.min.js"></script>
 <script src="assets/common.js"></script>
+<script src="assets/card.js"></script>
 <script>
 (function () {
   'use strict';
@@ -104,17 +111,6 @@
 
   function row(label, html) { return html ? '<div class="row"><dt>' + label + '</dt><dd>' + html + '</dd></div>' : ''; }
 
-  function vcard(e) {
-    var C = MIC.COMPANY, L = ['BEGIN:VCARD', 'VERSION:3.0'];
-    var nm = clean(e.name) || e.id;
-    L.push('FN:' + nm, 'N:' + nm + ';;;;', 'ORG:' + C.concern);
-    if (clean(e.designation)) L.push('TITLE:' + clean(e.designation));
-    if (clean(e.phone)) L.push('TEL;TYPE=WORK,VOICE:' + clean(e.phone));
-    if (clean(e.email)) L.push('EMAIL;TYPE=WORK:' + clean(e.email));
-    L.push('ADR;TYPE=WORK:;;' + C.address.replace(/,/g, '\\,') + ';;;;', 'URL:' + MIC.profileUrl(e.id), 'END:VCARD');
-    return L.join('\r\n');
-  }
-
   function profile(e) {
     var C = MIC.COMPANY, nm = clean(e.name) || e.id;
     document.title = nm + ' | MRIDHA GROUP';
@@ -129,15 +125,13 @@
       row('Mobile', phone ? '<a href="tel:' + esc(phone.replace(/[^\d+]/g, '')) + '">' + esc(phone) + '</a>' : '') +
       row('Email', mail ? '<a href="mailto:' + esc(mail) + '">' + esc(mail) + '</a>' : '') +
       row('Valid till', clean(e.validTill) ? esc(e.validTill) : '') +
-      row('Office', esc(C.address)) + '</dl>' +
-      '<div class="btns"><button class="btn s" id="vc" type="button">Save Contact</button>' +
-      '<a class="btn p" href="' + esc(MIC.cardUrl(e.id)) + '">View ID Card / Download Print PDF</a>' +
+      row('Office phone', '<a href="tel:' + esc(C.phone.replace(/[^\d+]/g, '')) + '">' + esc(C.phone) + '</a>') +
+      row('Office email', '<a href="mailto:' + C.email + '">' + esc(C.email) + '</a>') +
+      row('Office address', esc(C.address)) + '</dl>' +
+      '<div class="cardbox"><h2>ID Card: Front</h2><div class="sheet" id="cf"></div><h2>ID Card: Back</h2><div class="sheet" id="cb"></div></div>' +
+      '<div class="btns"><a class="btn p" href="' + esc(MIC.cardUrl(e.id) + '&print=1') + '">Download / Print PDF</a>' +
       '<a class="btn s" href="./">All employees</a></div></div></div>';
-    document.getElementById('vc').addEventListener('click', function () {
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([vcard(e)], { type: 'text/vcard;charset=utf-8' }));
-      a.download = e.id + '.vcf'; document.body.appendChild(a); a.click(); a.remove();
-    });
+    MICCard.render(e, document.getElementById('cf'), document.getElementById('cb'), {}).catch(function () {});
   }
 
   function error(title, text) {

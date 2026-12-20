@@ -39,6 +39,7 @@ window.MIC = (function () {
 
   function loadEmployees() {
     return fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) return [];
       if (!r.ok) throw new Error('data.json could not be loaded (HTTP ' + r.status + ').');
       return r.json();
     }).then(function (d) {
