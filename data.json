@@ -47,13 +47,13 @@
     "designation": "General Manager",
     "department": "",
     "bloodGroup": "",
-    "validTill": "12/31/27",
+    "validTill": "12/31/2027",
     "phone": "",
     "email": "",
     "status": "Active",
     "displayOrder": 1,
-    "photo": "",
-    "signature": ""
+    "photo": "photos/EMP000087.jpg",
+    "signature": "signatures/EMP000087.png"
   },
   {
     "id": "EMP000003",
