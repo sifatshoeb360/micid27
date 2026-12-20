@@ -28,20 +28,6 @@
     "signature": "signatures/EMP000072.png"
   },
   {
-    "id": "EMP000015",
-    "name": "Shohag Mollik",
-    "designation": "Executive, Mobilizations",
-    "department": "",
-    "bloodGroup": "B+",
-    "validTill": "12/31/27",
-    "phone": "",
-    "email": "",
-    "status": "Active",
-    "displayOrder": 11,
-    "photo": "photos/EMP000015.jpg",
-    "signature": "signatures/EMP000015.png"
-  },
-  {
     "id": "EMP000087",
     "name": "Anik Kumar Sanyal",
     "designation": "General Manager",
