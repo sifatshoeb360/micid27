@@ -145,13 +145,13 @@
     "designation": "Executive, Front Desk",
     "department": "",
     "bloodGroup": "AB-",
-    "validTill": "12/31/27",
+    "validTill": "12/31/2027",
     "phone": "",
     "email": "",
     "status": "Active",
     "displayOrder": 12,
-    "photo": "",
-    "signature": ""
+    "photo": "photos/EMP000064.jpg",
+    "signature": "signatures/EMP000064.png"
   },
   {
     "id": "EMP000079",
