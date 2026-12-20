@@ -61,13 +61,13 @@
     "designation": "Manager, Processing",
     "department": "",
     "bloodGroup": "B+",
-    "validTill": "12/31/27",
+    "validTill": "12/31/2027",
     "phone": "",
     "email": "",
     "status": "Active",
     "displayOrder": 3,
-    "photo": "",
-    "signature": ""
+    "photo": "photos/EMP000003.jpg",
+    "signature": "signatures/EMP000003.png"
   },
   {
     "id": "EMP000034",
