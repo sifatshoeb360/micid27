@@ -13,5 +13,19 @@
     "photo": "photos/EMP000080.jpg",
     "cardFront": "cards/EMP000080_front.jpg",
     "cardBack": "cards/EMP000080_back.jpg"
+  },
+  {
+    "id": "EMP000072",
+    "name": "MD. SHOEB ARDFIN SIFAT",
+    "designation": "Executive, IT",
+    "department": "Processing",
+    "bloodGroup": "A+",
+    "phone": "01820649925",
+    "email": "SHOEBSIFAT6@GMAIL.COM",
+    "validTill": "31/12/2027",
+    "status": "Active",
+    "displayOrder": 999,
+    "photo": "photos/EMP000072.jpg",
+    "signature": "signatures/EMP000072.png"
   }
 ]
