@@ -117,13 +117,13 @@
     "designation": "Embassy Coordinator",
     "department": "",
     "bloodGroup": "AB+",
-    "validTill": "12/31/27",
+    "validTill": "12/31/2027",
     "phone": "",
     "email": "",
     "status": "Active",
     "displayOrder": 8,
-    "photo": "",
-    "signature": ""
+    "photo": "photos/EMP000059.jpg",
+    "signature": "signatures/EMP000059.png"
   },
   {
     "id": "EMP000075",
