@@ -89,13 +89,13 @@
     "designation": "Asst. Manager, Operations",
     "department": "",
     "bloodGroup": "A+",
-    "validTill": "12/31/27",
+    "validTill": "12/31/2027",
     "phone": "",
     "email": "",
     "status": "Active",
     "displayOrder": 5,
-    "photo": "",
-    "signature": ""
+    "photo": "photos/EMP000006.jpg",
+    "signature": "signatures/EMP000006.png"
   },
   {
     "id": "EMP000005",
