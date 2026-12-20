@@ -222,5 +222,19 @@
     "displayOrder": 18,
     "photo": "",
     "signature": ""
+  },
+  {
+    "id": "EMP000082",
+    "name": "Abu Hanif Tapu",
+    "designation": "Office Assistant",
+    "department": "",
+    "bloodGroup": "O+",
+    "validTill": "31/12/2027",
+    "phone": "",
+    "email": "",
+    "status": "Active",
+    "displayOrder": 19,
+    "photo": "photos/EMP000082.jpg",
+    "signature": "signatures/EMP000082.png"
   }
 ]
