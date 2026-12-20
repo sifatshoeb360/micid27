@@ -45,16 +45,15 @@ function renderDirectory(list){
 function render(e){
  const active=String(e.status).toLowerCase()==='active'; document.title=`${e.name} | ${COMPANY}`;
  app.innerHTML=`<section class="brand"><img class="logo" src="logo.png" alt="MRIDHA GROUP logo"><h1>${COMPANY}</h1><p>${CONCERN}</p></section>
- <section class="identity"><div class="photo-wrap"><img class="photo" src="${esc(e.photo||`photos/${e.id}.jpg`)}" alt="Photo of ${esc(e.name)}"></div><h2>${esc(e.name)}</h2><p class="role">${esc(e.designation)}</p><span class="badge ${active?'active':'inactive'}">${active?'Verified Active Employee':'Inactive / Ex-Employee'}</span></section>
+ <section class="identity"><div class="photo-wrap"><img class="photo" src="${esc(e.photo||`photos/${e.id}.jpg`)}" alt="Photo of ${esc(e.name||e.id)}"></div><h2>${esc(e.name||e.id)}</h2>${e.designation?`<p class="role">${esc(e.designation)}</p>`:''}<span class="badge ${active?'active':'inactive'}">${active?'Verified Active Employee':'Inactive / Ex-Employee'}</span></section>
  <div class="body"><button class="save" id="vcard">＋ Save Contact to Phone</button>
  <section class="section"><h3 class="section-title">Employee Information</h3><div class="details">
- ${row('Employee ID',e.id)}${row('Department',e.department)}${row('Blood Group',`<span class="blood">${esc(e.bloodGroup)}</span>`,true)}${row('Mobile Number',`<a href="tel:${esc(e.phone)}">${esc(e.phone)}</a>`,true)}${row('Email Address',`<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`,true)}${row('Card Valid Till',e.validTill)}${row('Office Address',ADDRESS)}
+ ${row('Employee ID',e.id)}${e.department?row('Department',e.department):''}${e.bloodGroup?row('Blood Group',`<span class="blood">${esc(e.bloodGroup)}</span>`,true):''}${e.phone?row('Mobile Number',`<a href="tel:${esc(e.phone)}">${esc(e.phone)}</a>`,true):''}${e.email?row('Email Address',`<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`,true):''}${e.validTill?row('Card Valid Till',e.validTill):''}${row('Office Address',ADDRESS)}
  </div></section>
- <section class="section"><h3 class="section-title">ID Card Soft Copy</h3><div class="cards">${card('Front',e.cardFront||`cards/${e.id}_front.jpg`)}${card('Back',e.cardBack||`cards/${e.id}_back.jpg`)}</div><button class="save" id="printCard" style="margin-top:12px">⤓ Download / Print 55 × 85 mm PDF</button></section></div>`;
+ <section class="section"><h3 class="section-title">Digital ID Card</h3><a class="save" href="card.html?id=${encodeURIComponent(e.id)}" style="text-decoration:none">View Card & Download 55 × 85 mm PDF</a></section></div>`;
  document.querySelector('.photo').onerror=function(){imageFallback(this,'Photo')};
  document.querySelectorAll('.card-copy img').forEach(img=>{img.onerror=function(){imageFallback(this,'Card')};img.onclick=()=>openModal(img.src,img.alt)});
  document.getElementById('vcard').onclick=()=>saveVCard(e);
- document.getElementById('printCard').onclick=()=>printReadyCard(e);
 }
 function printReadyCard(e){
  const front=e.cardFront||`cards/${e.id}_front.jpg`,back=e.cardBack||`cards/${e.id}_back.jpg`;
