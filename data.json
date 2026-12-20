@@ -236,5 +236,19 @@
     "displayOrder": 7,
     "photo": "photos/EMP000083.jpg",
     "signature": "signatures/EMP000083.png"
+  },
+  {
+    "id": "EMP000015",
+    "name": "Shohag Mollik",
+    "designation": "Executive, Mobilizations",
+    "department": "",
+    "bloodGroup": "B+",
+    "validTill": "31/12/27",
+    "phone": "",
+    "email": "",
+    "status": "Active",
+    "displayOrder": 11,
+    "photo": "photos/EMP000015.jpg",
+    "signature": "signatures/EMP000015.png"
   }
 ]
