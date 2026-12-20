@@ -22,7 +22,7 @@ GitHub → Settings → Developer settings → Personal access tokens → Fine-g
 
 ## How it works
 - `data.json` is the database. Only `id` is required; every other field is optional and hidden when empty.
-- Photos are saved to `photos/{ID}.jpg`, signatures to `signatures/{ID}.png`. Cards and PDFs are never stored; they are drawn in the browser from the data.
+- Photos are cropped to 4:5 portrait (960 × 1200 px) and saved to `photos/{ID}.jpg`, signatures to `signatures/{ID}.png`. Cards and PDFs are never stored; they are drawn in the browser from the data.
 - The profile URL depends only on the Employee ID, so edits never change it. The QR code contains only that URL (error correction L). The barcode is Code 128 of the Employee ID.
 - Employee phone and email appear on the online profile only. The card always shows the fixed company contact details.
 - Every save re-reads `data.json` and its SHA first, then commits. Old versions stay in Git history (restore from the commit list on GitHub). Admin also has Export and Import.
@@ -43,8 +43,16 @@ Admin → **Bulk import (Excel)**.
 Photos can be added later: leave the Excel file empty, select only the image files, press Preview, then Import. Images attach only to employees that already exist.
 Large batches with many photos take a while, because each image is uploaded in turn. GitHub limits how many content changes can be made per minute, so for 100 or more photos, import in batches.
 
+## All ID cards (grid, batch download)
+Open `cards.html` (also linked from Admin → **All ID cards**). Every active employee is shown as a card preview. Inactive employees appear only when ticked.
+- **Download PDF** on a card: `EMPID_ID_CARD.pdf`, front on page 1, back on page 2.
+- **Download selected (ZIP)** / **Download all shown (ZIP)**: one PDF per employee, named `EMPID_ID_CARD.pdf`, plus `svg/EMPID_ID_CARD_front.svg` and `_back.svg` when “Also vector SVG” is ticked.
+- **Press version** (default on): exact 55 × 85 mm trim, 2 mm bleed, crop marks, 600 dpi. Turn it off for a plain 55 × 85 mm PDF.
+- The PDF pages are high-resolution raster images of the card as drawn. The SVG files are vector; install the fonts in `assets/fonts/` before opening them in Illustrator or CorelDraw, so the text uses the same typefaces. Native `.ai` files cannot be written by a browser; open the PDF or SVG in Illustrator and save as `.ai` there.
+- Each PDF is about 1.4 MB at press quality, so a ZIP of many cards is large.
+
 ## Vendored libraries and fonts
-`assets/vendor/qrcode.js` (qrcode-generator), `assets/vendor/JsBarcode.all.min.js`, `assets/vendor/xlsx.full.min.js` (SheetJS 0.18.5, Apache-2.0, see `xlsx-LICENSE.txt`), and WOFF2 fonts in `assets/fonts/` (DM Sans, Caladea, League Spartan; all open fonts under the SIL OFL).
+`assets/vendor/qrcode.js` (qrcode-generator), `assets/vendor/JsBarcode.all.min.js`, `assets/vendor/xlsx.full.min.js` (SheetJS 0.18.5, Apache-2.0, see `xlsx-LICENSE.txt`), `assets/vendor/pdf-lib.min.js` (MIT), `assets/vendor/jszip.min.js` (MIT, dual license), and WOFF2 fonts in `assets/fonts/` (DM Sans, Caladea, League Spartan; all open fonts under the SIL OFL).
 
 ## Updating the site later (keeps your employee data)
 Use `micid27-update.zip`. It has only the code (HTML, JS, fonts, vendor libraries, logo, authorized signature) and does NOT contain `data.json`, `photos/` or `signatures/`, so uploading it cannot overwrite your employees. Use `micid27-first-install.zip` only for a brand-new repository.

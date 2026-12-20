@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>All ID Cards | MRIDHA GROUP</title>
+<link rel="icon" href="logo.png">
+<link href="https://fonts.cdnfonts.com/css/lovelo" rel="stylesheet">
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+  :root{--maroon:#4E071B;--bg:#F4F5F7;--ink:#1d1d22;--muted:#5d5f69;--gold:#F6A622}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;line-height:1.4}
+  header{background:var(--maroon);color:#fff;padding:14px 16px;border-bottom:4px solid #F5DA6E}
+  header h1{margin:0 0 10px;font-size:1.1rem}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button,.btn{font:inherit;font-weight:700;border-radius:8px;padding:10px 14px;cursor:pointer;border:2px solid var(--maroon);background:#fff;color:var(--maroon);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:.92rem}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.p{background:var(--gold);border-color:var(--gold);color:#2a0510}
+  header button,header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+  header button.p{background:var(--gold);border-color:var(--gold);color:#2a0510}
+  label.opt{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;min-height:44px}
+  input[type=checkbox]{width:20px;height:20px}
+  input[type=search]{font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid #c4c7cf;min-height:44px;width:min(320px,100%)}
+  main{max-width:1200px;margin:0 auto;padding:16px 12px 60px}
+  .info{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 14px}
+  #count,#prog{color:var(--muted);font-size:.9rem;margin:0}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .tile{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:8px}
+  .tile[hidden]{display:none}
+  .pick{display:flex;gap:6px;align-items:center;font-size:.9rem;font-weight:700;color:var(--maroon);min-height:36px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .side{background:#fafafa;border-radius:8px;min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .side svg{width:100%;height:auto;display:block}
+  .meta strong{display:block;font-size:.95rem}
+  .meta span{display:block;color:var(--muted);font-size:.8rem;word-break:break-word}
+  .tile button.one{width:100%;font-size:.85rem;min-height:40px;padding:8px}
+  .empty{text-align:center;padding:60px 16px;color:var(--muted)}
+  #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:92vw;padding:12px 18px;border-radius:10px;color:#fff;font-weight:700;background:#12803c;z-index:50}
+  #toast.err{background:#b3261e}
+  #toast[hidden]{display:none}
+  .note{font-size:.85rem;color:#444;max-width:820px;margin:14px 0 0}
+  @media (max-width:560px){
+    #grid{grid-template-columns:1fr 1fr;gap:10px}
+    .tile{padding:8px}
+    .meta span{font-size:.75rem}
+    .info{flex-direction:column;align-items:stretch}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>All ID Cards · MRIDHA GROUP</h1>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search name, ID or designation" aria-label="Search employees">
+    <label class="opt"><input type="checkbox" id="inactive"> Include inactive</label>
+    <label class="opt"><input type="checkbox" id="press" checked> Press version (2 mm bleed + crop marks)</label>
+    <label class="opt"><input type="checkbox" id="svg" checked> Also vector SVG</label>
+  </div>
+  <div class="bar" style="margin-top:10px">
+    <button type="button" id="selAll">Select all shown</button>
+    <button type="button" id="selNone">Clear selection</button>
+    <button type="button" id="dlSel">Download selected (ZIP)</button>
+    <button type="button" id="dlAll" class="p">Download all shown (ZIP)</button>
+    <a class="btn" href="admin.html">Admin</a>
+  </div>
+</header>
+<main>
+  <div class="info"><p id="count"></p><p id="prog"></p></div>
+  <div id="grid"></div>
+  <div id="empty" class="empty" hidden>No employees yet. Add them in the Admin page first.</div>
+  <p class="note">Each card downloads as <strong>EMPID_ID_CARD.pdf</strong> (front on page 1, back on page 2). The ZIP has one PDF per employee; with “Also vector SVG” ticked it also has <strong>svg/EMPID_ID_CARD_front.svg</strong> and <strong>_back.svg</strong>. Press version: exact 55 × 85 mm trim with 2 mm bleed and crop marks, 600 dpi. Install the fonts in <strong>assets/fonts</strong> on your computer before opening the SVG in Illustrator, so the text uses the same typefaces.</p>
+</main>
+<div id="exp-host" style="position:fixed;left:-10000px;top:0;visibility:hidden;width:900px;height:1400px;overflow:hidden" aria-hidden="true"></div>
+<div id="toast" hidden></div>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="assets/vendor/JsBarcode.all.min.js"></script>
+<script src="assets/vendor/pdf-lib.min.js"></script>
+<script src="assets/vendor/jszip.min.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/card.js"></script>
+<script src="assets/cards-grid.js"></script>
+</body>
+</html>

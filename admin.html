@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Admin | MRIDHA GROUP ID System</title>
 <link rel="icon" href="logo.png">
@@ -49,13 +49,47 @@
   dialog{border:0;border-radius:12px;padding:22px;max-width:440px;width:92vw}
   dialog::backdrop{background:rgba(0,0,0,.5)}
   .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+  /* ---------- mobile ---------- */
+  input,select,textarea{font-size:16px}
+  button,.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  header h1{font-size:1rem}
+  @media (max-width:760px){
+    main{padding:12px 10px 90px}
+    section.card{padding:14px}
+    .grid{grid-template-columns:1fr}
+    .row{display:grid;grid-template-columns:1fr 1fr}
+    .row > *{width:100%}
+    header{padding:12px 14px}
+    header .hb{width:100%}
+    header .hb > *{flex:1 1 auto;min-height:40px}
+    header .hb a.btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+    table{min-width:0}
+    thead{display:none}
+    #rows tr{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;border:1px solid #ececf0;border-radius:10px;padding:10px;margin-bottom:10px;background:#fff}
+    #rows td{display:flex;justify-content:space-between;gap:10px;border:0;padding:4px 0;font-size:.9rem;text-align:right}
+    #rows td::before{content:attr(data-label);font-weight:700;color:var(--muted);text-align:left;flex:0 0 auto}
+    #rows td.h{display:none}
+    #rows td:nth-child(2){grid-column:1;grid-row:1 / span 4;align-self:start}
+    #rows td:nth-child(2)::before{display:none}
+    #rows td:nth-child(2){display:block}
+    #rows td.act{display:grid;grid-template-columns:1fr 1fr;gap:6px;grid-column:1 / -1;white-space:normal}
+    #rows td.act::before{content:none}
+    #rows td.act a,#rows td.act button{width:100%;padding:8px;margin:0}
+    .thumb{width:64px;height:64px}
+    .prev img{max-width:100%}
+    #toast{width:92vw;text-align:center}
+    dialog{width:94vw}
+    dialog .row{display:flex}
+  }
 </style>
 </head>
 <body>
 <header>
   <h1>MRIDHA GROUP · ID Admin</h1>
   <div class="hb" id="hb" hidden>
-    <a class="btn" style="border-color:rgba(255,255,255,.6);color:#fff" href="./" target="_blank" rel="noopener">Directory</a>
+    <a class="btn" style="background:transparent;border-color:rgba(255,255,255,.6);color:#fff" href="./" target="_blank" rel="noopener">Directory</a>
+    <a class="btn" style="background:transparent;border-color:rgba(255,255,255,.6);color:#fff" href="cards.html" target="_blank" rel="noopener">All ID cards</a>
     <button type="button" id="exportBtn">Export data.json</button>
     <button type="button" id="logout">Logout</button>
   </div>
@@ -87,7 +121,7 @@
         <div><label for="f_email">Employee email (profile only)</label><input id="f_email" type="email" autocomplete="off"></div>
         <div><label for="f_status">Status</label><select id="f_status"><option>Active</option><option>Inactive</option></select></div>
         <div><label for="f_order">Display order</label><input id="f_order" type="number" min="1" step="1" placeholder="Last"></div>
-        <div><label for="f_photo">Profile photo</label><input id="f_photo" type="file" accept="image/*"><p class="hint">Any image format. Cropped to the exact card frame shape (446 × 430). On browsers with face detection (Chrome/Edge) the head is centred automatically; otherwise the top of the picture is kept. Saved as an optimized JPG. iPhone HEIC photos are converted by the phone when chosen.</p><div class="prev" id="photoPrev"></div></div>
+        <div><label for="f_photo">Profile photo</label><input id="f_photo" type="file" accept="image/*"><p class="hint">Any image format. Cropped automatically to 4:5 portrait (960 × 1200 px). On browsers with face detection (Chrome/Edge) the head is centred with room above it. Saved as an optimized JPG. iPhone HEIC photos are converted by the phone when chosen.</p><div class="prev" id="photoPrev"></div></div>
         <div><label for="f_sig">Signature</label><input id="f_sig" type="file" accept="image/*"><p class="hint">Any image format. Blank margins are trimmed automatically so the signature fills its space. Saved as PNG.</p><div class="prev" id="sigPrev"></div></div>
       </div>
       <p class="hint">Mobile and email appear on the online profile only, never on the printed card.</p>

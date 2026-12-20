@@ -94,7 +94,7 @@
     });
   }
   function canvasBlob(c, type, q) { return new Promise(function (res) { c.toBlob(res, type, q); }); }
-  var PHOTO_RATIO = 446 / 430; // card photo frame: width / height (see assets/card.js)
+  var PHOTO_RATIO = 4 / 5; // portrait 4:5 (width / height), the maximum photo shape used on cards
   function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function faceBox(img) {
     if (typeof window.FaceDetector !== 'function') return Promise.resolve(null);
@@ -113,10 +113,10 @@
           cx = fb.x + fb.width / 2 - cw / 2; cy = fb.y - 0.18 * ch;
         } else {
           cw = Math.min(W, H * PHOTO_RATIO); ch = cw / PHOTO_RATIO;
-          cx = (W - cw) / 2; cy = 0; // no face data: keep the top of the picture
+          cx = (W - cw) / 2; cy = (H - ch) * 0.2; // no face data: slightly above centre, room for the head
         }
         cx = clampN(cx, 0, W - cw); cy = clampN(cy, 0, H - ch);
-        var outW = Math.min(1200, Math.round(cw)), outH = Math.round(outW / PHOTO_RATIO);
+        var outW = Math.min(960, Math.round(cw)), outH = Math.round(outW / PHOTO_RATIO); // 960 × 1200 max
         var c = document.createElement('canvas'); c.width = outW; c.height = outH;
         var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, outW, outH); x.imageSmoothingQuality = 'high';
         x.drawImage(img, cx, cy, cw, ch, 0, 0, outW, outH);
@@ -175,6 +175,8 @@
         '<a class="btn" target="_blank" rel="noopener" href="' + MIC.esc(MIC.cardUrl(e.id)) + '">ID Card</a>' +
         '<button type="button" data-a="edit">Edit</button><button type="button" class="d" data-a="del">Delete</button>' +
         '<button type="button" data-a="up" aria-label="Move up">↑</button><button type="button" data-a="down" aria-label="Move down">↓</button></td>';
+      var labels = ['', 'Photo', 'Order', 'ID', 'Name', 'Designation', 'Status', 'Actions'];
+      tr.querySelectorAll('td').forEach(function (td, i) { td.setAttribute('data-label', labels[i] || ''); });
       tb.appendChild(tr);
     });
   }
