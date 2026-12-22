@@ -260,7 +260,8 @@
         return list;
       });
     }).then(function (list) {
-      S.list = list; resetForm(); renderRows(); toast('Saved ' + id + '. Profile: ' + MIC.profileUrl(id));
+      S.list = list; resetForm(); renderRows();
+      toast('Saved ' + id + '. Photo: ' + (photoF ? 'uploaded' : 'not changed (no new file selected)') + '. Signature: ' + (sigF ? 'uploaded' : 'not changed') + '.');
     }).catch(function (e) { toast(e.message, 'err'); }).then(function () { busy(false); });
   }
   $('saveEmp').addEventListener('click', saveEmp);
@@ -507,6 +508,7 @@
       return gh(base() + '/git/ref/heads/' + enc(S.branch)).then(function (ref) {
         var head = ref.object.sha;
         return gh(base() + '/git/commits/' + head).then(function (hc) {
+          var blobSha = {};
           return gh(base() + '/contents/data.json?ref=' + head + '&t=' + Date.now()).catch(function (e) {
             if (e.status === 404) return null; throw e;
           }).then(function (f) {
@@ -526,6 +528,7 @@
             }).then(function () { return all.reduce(function (p, fl) {
               return p.then(function () {
                 return gh(base() + '/git/blobs', { method: 'POST', body: { content: fl.b64, encoding: 'base64' } }).then(function (b) {
+                  blobSha[fl.path] = b.sha;
                   tree.push({ path: fl.path, mode: '100644', type: 'blob', sha: b.sha });
                   busy(true, 'Uploading ' + tree.length + ' of ' + all.length + '…');
                 });
@@ -535,7 +538,9 @@
             }).then(function (t) {
               return gh(base() + '/git/commits', { method: 'POST', body: { message: message, tree: t.sha, parents: [head] } });
             }).then(function (nc) {
-              return gh(base() + '/git/refs/heads/' + enc(S.branch), { method: 'PATCH', body: { sha: nc.sha, force: false } });
+              return gh(base() + '/git/refs/heads/' + enc(S.branch), { method: 'PATCH', body: { sha: nc.sha, force: false } }).then(function () {
+                return verifyFiles(nc.sha, blobSha);
+              });
             }).then(function () { return next; });
           });
         });
@@ -545,6 +550,18 @@
       });
     }
     return attempt(0);
+  }
+
+  /* After the commit, read each uploaded file back from GitHub and compare its sha. A mismatch is reported, never hidden. */
+  function verifyFiles(commitSha, blobSha) {
+    var paths = Object.keys(blobSha).filter(function (p) { return p !== 'data.json'; });
+    return paths.reduce(function (p, path) {
+      return p.then(function () {
+        return gh(base() + '/contents/' + path + '?ref=' + commitSha + '&t=' + Date.now()).then(function (f) {
+          if (f.sha !== blobSha[path]) throw new Error('GitHub still has an older ' + path + '. Save again.');
+        });
+      });
+    }, Promise.resolve());
   }
 
   function applyBulk(list, todo, mode, stamp, removed) {

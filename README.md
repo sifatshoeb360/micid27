@@ -51,6 +51,9 @@ Open `cards.html` (also linked from Admin → **All ID cards**). Every active em
 - The PDF pages are high-resolution raster images of the card as drawn. The SVG files are vector; install the fonts in `assets/fonts/` before opening them in Illustrator or CorelDraw, so the text uses the same typefaces. Native `.ai` files cannot be written by a browser; open the PDF or SVG in Illustrator and save as `.ai` there.
 - Each PDF is about 1.4 MB at press quality, so a ZIP of many cards is large.
 
+## Save check
+After every save the app reads the uploaded photo and signature back from GitHub and compares their checksums. The message tells you whether the photo and signature were uploaded or left unchanged. If GitHub still has an older file, you see an error and should save again.
+
 ## Vendored libraries and fonts
 `assets/vendor/qrcode.js` (qrcode-generator), `assets/vendor/JsBarcode.all.min.js`, `assets/vendor/xlsx.full.min.js` (SheetJS 0.18.5, Apache-2.0, see `xlsx-LICENSE.txt`), `assets/vendor/pdf-lib.min.js` (MIT), `assets/vendor/jszip.min.js` (MIT, dual license), and WOFF2 fonts in `assets/fonts/` (DM Sans, Caladea, League Spartan; all open fonts under the SIL OFL).
 
