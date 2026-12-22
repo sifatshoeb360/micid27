@@ -22,7 +22,7 @@ GitHub → Settings → Developer settings → Personal access tokens → Fine-g
 
 ## How it works
 - `data.json` is the database. Only `id` is required; every other field is optional and hidden when empty.
-- Photos are cropped to 4:5 portrait (960 × 1200 px) and saved to `photos/{ID}.jpg`, signatures to `signatures/{ID}.png`. Cards and PDFs are never stored; they are drawn in the browser from the data.
+- Photos are cropped to 4:5 portrait (960 × 1200 px) and saved as `photos/{ID}.jpg` and `signatures/{ID}.png`. Each new upload replaces the file with the same name. The record keeps a version number (`photoV`, `signatureV`) that is added to the image URL, so browsers do not show an old copy. Cards and PDFs are never stored; they are drawn in the browser from the data.
 - The profile URL depends only on the Employee ID, so edits never change it. The QR code contains only that URL (error correction L). The barcode is Code 128 of the Employee ID.
 - Employee phone and email appear on the online profile only. The card always shows the fixed company contact details.
 - Every save re-reads `data.json` and its SHA first, then commits. Old versions stay in Git history (restore from the commit list on GitHub). Admin also has Export and Import.

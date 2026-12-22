@@ -48,7 +48,8 @@ window.MIC = (function () {
     });
   }
 
-  function assetSrc(path) { return path ? path + (path.indexOf('?') < 0 ? '?t=' + Date.now() : '') : ''; }
+  /* v = the upload version stored with the record (changes on every new photo/signature), so a fixed file name is never served stale */
+  function assetSrc(path, v) { return path ? path + '?v=' + (v || Date.now()) : ''; }
 
   return { BASE_URL: BASE_URL, COMPANY: COMPANY, normId: normId, profileUrl: profileUrl, cardUrl: cardUrl,
     clean: clean, esc: esc, isActive: isActive, sortEmployees: sortEmployees, loadEmployees: loadEmployees, assetSrc: assetSrc };

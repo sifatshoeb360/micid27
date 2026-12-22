@@ -225,7 +225,7 @@ window.MICCard = (function () {
   function render(emp, frontHost, backHost, opts) {
     opts = opts || {};
     var bleed = !!opts.bleed;
-    return Promise.all([loadFonts(), loadImg(MIC.assetSrc(emp.photo)), loadImg(MIC.assetSrc(emp.signature)), loadImg(MIC.assetSrc(MIC.COMPANY.authorizedSignature)), loadImg('logo.png')])
+    return Promise.all([loadFonts(), loadImg(MIC.assetSrc(emp.photo, emp.photoV)), loadImg(MIC.assetSrc(emp.signature, emp.signatureV)), loadImg(MIC.assetSrc(MIC.COMPANY.authorizedSignature)), loadImg('logo.png')])
       .then(function (r) {
         var imgs = { photo: r[1], sig: r[2], auth: r[3] };
         var f, b;

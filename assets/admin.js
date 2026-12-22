@@ -167,7 +167,7 @@
     S.list.forEach(function (e, idx) {
       var tr = document.createElement('tr'); tr.draggable = true; tr.dataset.id = e.id;
       tr.innerHTML = '<td class="h" title="Drag to reorder" aria-hidden="true">⠿</td>' +
-        '<td>' + '<img class="thumb" alt="Photo of ' + MIC.esc(e.name || e.id) + '" src="' + MIC.esc(e.photo ? MIC.assetSrc(e.photo) : 'logo.png') + '" onerror="this.src=\'logo.png\'"></td>' +
+        '<td>' + '<img class="thumb" alt="Photo of ' + MIC.esc(e.name || e.id) + '" src="' + MIC.esc(e.photo ? MIC.assetSrc(e.photo, e.photoV) : 'logo.png') + '" onerror="this.src=\'logo.png\'"></td>' +
         '<td>' + (isFinite(parseFloat(e.displayOrder)) ? MIC.esc(e.displayOrder) : '—') + '</td>' +
         '<td><strong>' + MIC.esc(e.id) + '</strong></td><td>' + MIC.esc(e.name || '') + '</td><td>' + MIC.esc(e.designation || '') + '</td>' +
         '<td class="' + (MIC.isActive(e) ? 'st-a' : 'st-i') + '">' + (MIC.isActive(e) ? 'Active' : 'Inactive') + '</td>' +
@@ -220,8 +220,8 @@
     Object.keys(F).forEach(function (k) { $(F[k]).value = e[k] == null ? (k === 'status' ? 'Active' : '') : e[k]; });
     $('f_id').readOnly = true; $('formTitle').textContent = 'Edit ' + e.id; $('cancelEdit').hidden = false;
     $('idHint').textContent = 'Employee ID is locked so the profile URL never changes. Leave the file inputs empty to keep the current photo and signature.';
-    if (e.photo) { var i = new Image(); i.alt = 'Current photo'; i.src = MIC.assetSrc(e.photo); $('photoPrev').appendChild(i); }
-    if (e.signature) { var j = new Image(); j.alt = 'Current signature'; j.src = MIC.assetSrc(e.signature); $('sigPrev').appendChild(j); }
+    if (e.photo) { var i = new Image(); i.alt = 'Current photo'; i.src = MIC.assetSrc(e.photo, e.photoV); $('photoPrev').appendChild(i); }
+    if (e.signature) { var j = new Image(); j.alt = 'Current signature'; j.src = MIC.assetSrc(e.signature, e.signatureV); $('sigPrev').appendChild(j); }
     window.scrollTo({ top: 0, behavior: 'smooth' }); $('f_name').focus();
   }
   $('cancelEdit').addEventListener('click', resetForm);
@@ -231,24 +231,30 @@
     if (!id) { toast('Employee ID is required.', 'err'); $('f_id').focus(); return; }
     if (!/^[A-Z0-9][A-Z0-9_\-]*$/.test(id)) { toast('Employee ID may only use letters, numbers, hyphen and underscore.', 'err'); return; }
     var editing = S.editing, photoF = S.newPhoto, sigF = S.newSig;
+    var stamp = Math.floor(Date.now() / 1000); // new file name per upload: browsers and GitHub Pages cannot serve a stale copy
+    var photoPath = 'photos/' + id + '.jpg', sigPath = 'signatures/' + id + '.png'; // fixed names: a new upload replaces the old file
     busy(true, 'Preparing…');
     var files = [], jobs = [];
-    if (photoF) jobs.push(normPhoto(photoF).then(blobB64).then(function (b) { files.push({ path: 'photos/' + id + '.jpg', b64: b }); }));
-    if (sigF) jobs.push(normSig(sigF).then(blobB64).then(function (b) { files.push({ path: 'signatures/' + id + '.png', b64: b }); }));
+    if (photoF) jobs.push(normPhoto(photoF).then(blobB64).then(function (b) { files.push({ path: photoPath, b64: b }); }));
+    if (sigF) jobs.push(normSig(sigF).then(blobB64).then(function (b) { files.push({ path: sigPath, b64: b }); }));
     Promise.all(jobs).then(function () {
       busy(true, 'Saving to GitHub…');
-      return gitCommit((editing ? 'Update employee ' : 'Add employee ') + id, files, function (list) {
+      return gitCommit((editing ? 'Update employee ' : 'Add employee ') + id, files, function (list, removed) {
         var i = list.findIndex(function (e) { return MIC.normId(e.id) === id; });
         if (!editing && i > -1) throw new Error('Employee ID ' + id + ' already exists. Use Edit instead.');
         var prev = i > -1 ? list[i] : {};
+        if (photoF && prev.photo) removed.push(prev.photo);
+        if (sigF && prev.signature) removed.push(prev.signature);
         var ord = parseFloat($('f_order').value);
         if (!isFinite(ord)) ord = isFinite(parseFloat(prev.displayOrder)) ? parseFloat(prev.displayOrder) : list.reduce(function (m, e) { return Math.max(m, parseFloat(e.displayOrder) || 0); }, 0) + 1;
         var rec = {
           id: id, name: $('f_name').value.trim(), designation: $('f_des').value.trim(), department: $('f_dep').value.trim(),
           bloodGroup: $('f_bg').value.trim(), validTill: $('f_valid').value.trim(), phone: $('f_phone').value.trim(), email: $('f_email').value.trim(),
           status: $('f_status').value, displayOrder: ord,
-          photo: photoF ? 'photos/' + id + '.jpg' : (prev.photo || ''),
-          signature: sigF ? 'signatures/' + id + '.png' : (prev.signature || '')
+          photo: photoF ? photoPath : (prev.photo || ''),
+          signature: sigF ? sigPath : (prev.signature || ''),
+          photoV: photoF ? stamp : (prev.photoV || ''),
+          signatureV: sigF ? stamp : (prev.signatureV || '')
         };
         if (i > -1) list[i] = rec; else list.push(rec);
         return list;
@@ -506,17 +512,25 @@
           }).then(function (f) {
             var cur = f ? JSON.parse(fromB64utf8(f.content)) : [];
             if (!Array.isArray(cur)) throw new Error('data.json on GitHub is not an array; nothing was changed.');
-            var next = applyFn(cur.slice());
+            var removed = [];
+            var next = applyFn(cur.slice(), removed);
             var all = files.concat([{ path: 'data.json', b64: b64utf8(JSON.stringify(next, null, 2) + '\n') }]);
+            var keep = {}; all.forEach(function (f) { keep[f.path] = true; });
             var tree = [];
-            return all.reduce(function (p, fl) {
+            var toDelete = removed.filter(function (p) { return p && !keep[p]; });
+            var listing = toDelete.length ? gh(base() + '/git/trees/' + hc.tree.sha + '?recursive=1') : Promise.resolve({ tree: [] });
+            return listing.then(function (lt) {
+              var have = {};
+              (lt.tree || []).forEach(function (t) { if (t.type === 'blob') have[t.path] = true; });
+              toDelete.forEach(function (p) { if (have[p]) tree.push({ path: p, mode: '100644', type: 'blob', sha: null }); });
+            }).then(function () { return all.reduce(function (p, fl) {
               return p.then(function () {
                 return gh(base() + '/git/blobs', { method: 'POST', body: { content: fl.b64, encoding: 'base64' } }).then(function (b) {
                   tree.push({ path: fl.path, mode: '100644', type: 'blob', sha: b.sha });
                   busy(true, 'Uploading ' + tree.length + ' of ' + all.length + '…');
                 });
               });
-            }, Promise.resolve()).then(function () {
+            }, Promise.resolve()); }).then(function () {
               return gh(base() + '/git/trees', { method: 'POST', body: { base_tree: hc.tree.sha, tree: tree } });
             }).then(function (t) {
               return gh(base() + '/git/commits', { method: 'POST', body: { message: message, tree: t.sha, parents: [head] } });
@@ -533,7 +547,7 @@
     return attempt(0);
   }
 
-  function applyBulk(list, todo, mode) {
+  function applyBulk(list, todo, mode, stamp, removed) {
     var idx = {};
     list.forEach(function (e, i) { idx[MIC.normId(e.id)] = i; });
     var maxOrd = list.reduce(function (m, e) { var o = parseFloat(e.displayOrder); return isFinite(o) && o > m ? o : m; }, 0);
@@ -542,22 +556,22 @@
       var photoPath = it.photo ? 'photos/' + it.id + '.jpg' : null, sigPath = it.sig ? 'signatures/' + it.id + '.png' : null;
       if (it.action === 'images') {
         if (i === undefined) throw new Error(it.id + ' is no longer in data.json.');
-        if (photoPath) list[i].photo = photoPath;
-        if (sigPath) list[i].signature = sigPath;
+        if (photoPath) { list[i].photo = photoPath; list[i].photoV = stamp; }
+        if (sigPath) { list[i].signature = sigPath; list[i].signatureV = stamp; }
         return;
       }
       if (i !== undefined) {
         if (mode !== 'update') return; // record was added meanwhile: keep it
         var cur = list[i], src = it.rec;
         Object.keys(src).forEach(function (k) { if (src[k] !== '' && src[k] != null) cur[k] = src[k]; });
-        if (photoPath) cur.photo = photoPath;
-        if (sigPath) cur.signature = sigPath;
+        if (photoPath) { cur.photo = photoPath; cur.photoV = stamp; }
+        if (sigPath) { cur.signature = sigPath; cur.signatureV = stamp; }
       } else {
         var rec = it.rec;
         rec.status = rec.status || 'Active';
         if (rec.displayOrder == null) { maxOrd += 1; rec.displayOrder = maxOrd; }
         else if (rec.displayOrder > maxOrd) maxOrd = rec.displayOrder;
-        rec.photo = photoPath || ''; rec.signature = sigPath || '';
+        rec.photo = photoPath || ''; rec.signature = sigPath || ''; rec.photoV = photoPath ? stamp : ''; rec.signatureV = sigPath ? stamp : '';
         list.push(rec); idx[it.id] = list.length - 1;
       }
     });
@@ -576,6 +590,7 @@
   });
 
   function doBulk(plan, todo) {
+    var stamp = Math.floor(Date.now() / 1000);
     busy(true, 'Preparing images…');
     var imgs = [];
     todo.forEach(function (it) {
@@ -594,7 +609,7 @@
     }, Promise.resolve()).then(function () {
       busy(true, 'Saving to GitHub…');
       var msg = 'Bulk import: ' + todo.length + ' change(s)';
-      return gitCommit(msg, files, function (list) { return applyBulk(list, todo, plan.mode); });
+      return gitCommit(msg, files, function (list, removed) { return applyBulk(list, todo, plan.mode, stamp, removed); });
     }).then(function (list) {
       S.list = list; BI.plan = null; $('bulkRun').disabled = true; renderRows();
       $('bulkOut').innerHTML = ''; $('bulkOut').textContent = 'Done. Imported ' + todo.length + ' change(s). Data is now ' + list.length + ' employees.';

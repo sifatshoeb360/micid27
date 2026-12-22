@@ -81,7 +81,7 @@
   var id = MIC.normId(params.get('id'));
 
   function badge(e) { return MIC.isActive(e) ? '<span class="badge ok">Verified Active Employee</span>' : '<span class="badge bad">Inactive / Ex-Employee</span>'; }
-  function img(e, alt) { return e.photo ? '<img src="' + esc(MIC.assetSrc(e.photo)) + '" alt="' + esc(alt) + '" loading="lazy" onerror="this.remove()">' : ''; }
+  function img(e, alt) { return e.photo ? '<img src="' + esc(MIC.assetSrc(e.photo, e.photoV)) + '" alt="' + esc(alt) + '" loading="lazy" onerror="this.remove()">' : ''; }
 
   function directory(list) {
     app.innerHTML = '<label for="q" class="count" style="display:block">Search by name, ID, designation or department</label>' +
