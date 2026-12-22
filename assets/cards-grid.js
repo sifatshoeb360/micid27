@@ -12,7 +12,8 @@
     ['Caladea', 400, 'normal', 'caladea-latin-400-normal.woff2'],
     ['Caladea', 700, 'normal', 'caladea-latin-700-normal.woff2'],
     ['League Spartan', 700, 'normal', 'league-spartan-latin-700-normal.woff2'],
-    ['League Spartan', 800, 'normal', 'league-spartan-latin-800-normal.woff2']
+    ['League Spartan', 800, 'normal', 'league-spartan-latin-800-normal.woff2'],
+    ['Poppins', 800, 'normal', 'poppins-latin-800-normal.woff2']
   ];
   var $ = function (id) { return document.getElementById(id); };
   var mm = function (v) { return v * 72 / 25.4; };
@@ -43,27 +44,10 @@
         return "@font-face{font-family:'" + f[0] + "';font-weight:" + f[1] + ";font-style:" + f[2] +
           ";src:url(data:font/woff2;base64," + b64(buf) + ") format('woff2');}";
       }).catch(function () { return ''; });
-    })).then(function (parts) { return lovelo().then(function (l) { return parts.concat([l]).join('\n'); }); })
-      .then(function (css) { fontCss = css; return fontCss; });
-  }
-  /* Lovelo comes from the CSS link in the page (fonts.cdnfonts.com). Its woff2 file is read at export time and embedded. */
-  function lovelo() {
-    var link = document.querySelector('link[href*="cdnfonts.com/css/lovelo"]');
-    if (!link) return Promise.resolve('');
-    return fetch(link.href).then(function (r) { if (!r.ok) throw new Error('css'); return r.text(); }).then(function (css) {
-      var blocks = css.match(/@font-face\s*\{[^}]*\}/g) || [];
-      return Promise.all(blocks.map(function (bl) {
-        var m = bl.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)\s*format\(\s*['"]?woff2/);
-        if (!m) return '';
-        return fetch(new URL(m[1], link.href).href).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (buf) {
-          if (!buf) return '';
-          return "@font-face{font-family:'Lovelo';font-weight:400;font-style:normal;src:url(data:font/woff2;base64," + b64(buf) + ") format('woff2');}";
-        }).catch(function () { return ''; });
-      })).then(function (parts) { return parts.join('\n'); });
-    }).catch(function () { console.warn('Lovelo could not be loaded for export; using fallback font.'); return ''; });
+    })).then(function (parts) { fontCss = parts.join('\n'); return fontCss; });
   }
 
-  /* Render one employee's two sides into a hidden host, then clone them with images and fonts inlined. */
+    /* Render one employee's two sides into a hidden host, then clone them with images and fonts inlined. */
   function renderSides(emp, bleed) {
     var host = $('exp-host'); host.innerHTML = '';
     var f = document.createElement('div'), b = document.createElement('div');

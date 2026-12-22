@@ -58,7 +58,7 @@ window.MICCard = (function () {
   function loadFonts() {
     if (!document.fonts) return Promise.resolve();
     return Promise.all([
-      '400 60px Lovelo', '800 60px "League Spartan"', '700 50px "League Spartan"', '700 40px "DM Sans"', 'italic 400 28px "DM Sans"',
+      '800 60px Poppins', '800 60px "League Spartan"', '700 50px "League Spartan"', '700 40px "DM Sans"', 'italic 400 28px "DM Sans"',
       '700 30px Caladea', '400 30px Caladea'
     ].map(function (f) { return document.fonts.load(f, 'Mridha 0123'); })).catch(function () {});
   }
@@ -78,7 +78,7 @@ window.MICCard = (function () {
   function header(svg, x, tx, tw) {
     svg.appendChild(el('image', { href: 'logo.png', x: x, y: 43, width: 91, height: 91, preserveAspectRatio: 'xMidYMid meet' }));
     txt(svg, MIC.COMPANY.name, {
-      x: tx, y: 106, fill: C.maroon, 'font-family': 'Lovelo,"League Spartan",sans-serif', 'font-weight': 400,
+      x: tx, y: 106, fill: C.maroon, 'font-family': 'Poppins,"League Spartan",sans-serif', 'font-weight': 800,
       'font-size': 63, textLength: tw, lengthAdjust: 'spacingAndGlyphs'
     });
   }
