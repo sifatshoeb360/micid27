@@ -25,7 +25,9 @@
     "status": "Active",
     "displayOrder": 10,
     "photo": "photos/EMP000072.jpg",
-    "signature": "signatures/EMP000072.png"
+    "signature": "signatures/EMP000072.png",
+    "photoV": 1797934942,
+    "signatureV": ""
   },
   {
     "id": "EMP000087",
