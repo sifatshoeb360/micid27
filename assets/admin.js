@@ -94,35 +94,17 @@
     });
   }
   function canvasBlob(c, type, q) { return new Promise(function (res) { c.toBlob(res, type, q); }); }
-  var PHOTO_RATIO = 4 / 5; // portrait 4:5 (width / height), the maximum photo shape used on cards
-  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function faceBox(img) {
-    if (typeof window.FaceDetector !== 'function') return Promise.resolve(null);
-    return new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }).detect(img)
-      .then(function (f) { return f && f.length ? f[0].boundingBox : null; }, function () { return null; });
-  }
-  /* Crop to the exact card frame shape. If the browser can find a face, the head is centred with room above it. */
+  /* Store the photo as uploaded: no crop. Only the size is limited (longest side 1600 px) so the file stays small.
+     The card page fits it into its frame, so the stored file keeps the original picture. */
   function normPhoto(file) {
     return decode(file).then(function (img) {
-      var W = img.naturalWidth, H = img.naturalHeight;
-      return faceBox(img).then(function (fb) {
-        var cw, ch, cx, cy;
-        if (fb && fb.height > 0) {
-          ch = Math.min(H, fb.height / 0.42); cw = ch * PHOTO_RATIO;
-          if (cw > W) { cw = W; ch = cw / PHOTO_RATIO; }
-          cx = fb.x + fb.width / 2 - cw / 2; cy = fb.y - 0.18 * ch;
-        } else {
-          cw = Math.min(W, H * PHOTO_RATIO); ch = cw / PHOTO_RATIO;
-          cx = (W - cw) / 2; cy = (H - ch) * 0.2; // no face data: slightly above centre, room for the head
-        }
-        cx = clampN(cx, 0, W - cw); cy = clampN(cy, 0, H - ch);
-        var outW = Math.min(960, Math.round(cw)), outH = Math.round(outW / PHOTO_RATIO); // 960 × 1200 max
-        var c = document.createElement('canvas'); c.width = outW; c.height = outH;
-        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, outW, outH); x.imageSmoothingQuality = 'high';
-        x.drawImage(img, cx, cy, cw, ch, 0, 0, outW, outH);
-        var q = 0.92;
-        return (function step() { return canvasBlob(c, 'image/jpeg', q).then(function (b) { if (b.size > 1000000 && q > 0.6) { q -= 0.08; return step(); } return b; }); })();
-      });
+      var W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, 1600 / Math.max(W, H));
+      var w = Math.round(W * k), h = Math.round(H * k);
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high';
+      x.drawImage(img, 0, 0, w, h);
+      var q = 0.93;
+      return (function step() { return canvasBlob(c, 'image/jpeg', q).then(function (b) { if (b.size > 1200000 && q > 0.6) { q -= 0.07; return step(); } return b; }); })();
     });
   }
   /* Trim the blank margin around the signature so it fills its box; keeps the ink exactly as drawn. */
