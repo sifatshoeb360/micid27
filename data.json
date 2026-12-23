@@ -5,13 +5,15 @@
     "designation": "Manager H.R & Admin",
     "department": "HR & Administration",
     "bloodGroup": "O+",
+    "validTill": "12/31/27",
     "phone": "02-222274259-61",
     "email": "mridha.mic@gmail.com",
-    "validTill": "12/31/27",
     "status": "Active",
     "displayOrder": 2,
-    "photo": "photos/EMP000080.jpg",
-    "signature": "signatures/EMP000080.png"
+    "photo": "photos/EMP000080_1797998778.jpg",
+    "signature": "signatures/EMP000080.png",
+    "photoV": 1797998778,
+    "signatureV": ""
   },
   {
     "id": "EMP000072",
