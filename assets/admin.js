@@ -232,7 +232,9 @@
     if (!/^[A-Z0-9][A-Z0-9_\-]*$/.test(id)) { toast('Employee ID may only use letters, numbers, hyphen and underscore.', 'err'); return; }
     var editing = S.editing, photoF = S.newPhoto, sigF = S.newSig;
     var stamp = Math.floor(Date.now() / 1000); // new file name per upload: browsers and GitHub Pages cannot serve a stale copy
-    var photoPath = 'photos/' + id + '.jpg', sigPath = 'signatures/' + id + '.png'; // fixed names: a new upload replaces the old file
+    // a new name per upload: GitHub Pages and phone browsers cannot serve a stale copy. The old file is removed in the same commit.
+    var photoPath = photoF ? 'photos/' + id + '_' + stamp + '.jpg' : '';
+    var sigPath = sigF ? 'signatures/' + id + '_' + stamp + '.png' : '';
     busy(true, 'Preparing…');
     var files = [], jobs = [];
     if (photoF) jobs.push(normPhoto(photoF).then(blobB64).then(function (b) { files.push({ path: photoPath, b64: b }); }));
@@ -570,19 +572,19 @@
     var maxOrd = list.reduce(function (m, e) { var o = parseFloat(e.displayOrder); return isFinite(o) && o > m ? o : m; }, 0);
     todo.forEach(function (it) {
       var i = idx[it.id];
-      var photoPath = it.photo ? 'photos/' + it.id + '.jpg' : null, sigPath = it.sig ? 'signatures/' + it.id + '.png' : null;
+      var photoPath = it.photo ? 'photos/' + it.id + '_' + stamp + '.jpg' : null, sigPath = it.sig ? 'signatures/' + it.id + '_' + stamp + '.png' : null;
       if (it.action === 'images') {
         if (i === undefined) throw new Error(it.id + ' is no longer in data.json.');
-        if (photoPath) { list[i].photo = photoPath; list[i].photoV = stamp; }
-        if (sigPath) { list[i].signature = sigPath; list[i].signatureV = stamp; }
+        if (photoPath) { removed.push(list[i].photo); list[i].photo = photoPath; list[i].photoV = stamp; }
+        if (sigPath) { removed.push(list[i].signature); list[i].signature = sigPath; list[i].signatureV = stamp; }
         return;
       }
       if (i !== undefined) {
         if (mode !== 'update') return; // record was added meanwhile: keep it
         var cur = list[i], src = it.rec;
         Object.keys(src).forEach(function (k) { if (src[k] !== '' && src[k] != null) cur[k] = src[k]; });
-        if (photoPath) { cur.photo = photoPath; cur.photoV = stamp; }
-        if (sigPath) { cur.signature = sigPath; cur.signatureV = stamp; }
+        if (photoPath) { removed.push(cur.photo); cur.photo = photoPath; cur.photoV = stamp; }
+        if (sigPath) { removed.push(cur.signature); cur.signature = sigPath; cur.signatureV = stamp; }
       } else {
         var rec = it.rec;
         rec.status = rec.status || 'Active';
@@ -620,7 +622,7 @@
         busy(true, 'Preparing image ' + (files.length + 1) + ' of ' + imgs.length + '…');
         var conv = job.kind === 'photo' ? normPhoto(job.file) : normSig(job.file);
         return conv.then(blobB64).then(function (b64) {
-          files.push({ path: (job.kind === 'photo' ? 'photos/' + job.id + '.jpg' : 'signatures/' + job.id + '.png'), b64: b64 });
+          files.push({ path: (job.kind === 'photo' ? 'photos/' + job.id + '_' + stamp + '.jpg' : 'signatures/' + job.id + '_' + stamp + '.png'), b64: b64 });
         });
       });
     }, Promise.resolve()).then(function () {
