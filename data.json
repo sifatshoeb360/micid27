@@ -114,8 +114,10 @@
     "email": "",
     "status": "Active",
     "displayOrder": 8,
-    "photo": "photos/EMP000059.jpg",
-    "signature": "signatures/EMP000059.png"
+    "photo": "photos/EMP000059_1798106902.jpg",
+    "signature": "signatures/EMP000059.png",
+    "photoV": 1798106902,
+    "signatureV": ""
   },
   {
     "id": "EMP000075",
