@@ -222,8 +222,10 @@
     "email": "",
     "status": "Active",
     "displayOrder": 19,
-    "photo": "",
-    "signature": ""
+    "photo": "photos/EMP000065_1798115339.jpg",
+    "signature": "signatures/EMP000065_1798115339.png",
+    "photoV": 1798115339,
+    "signatureV": 1798115339
   },
   {
     "id": "EMP000082",
