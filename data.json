@@ -62,7 +62,7 @@
   {
     "id": "EMP000034",
     "name": "Md. Ashraf Ul Habib",
-    "designation": "Business Development Manager",
+    "designation": "Manager, Business Development",
     "department": "",
     "bloodGroup": "O+",
     "validTill": "12/31/27",
@@ -70,8 +70,10 @@
     "email": "",
     "status": "Active",
     "displayOrder": 4,
-    "photo": "photos/EMP000034.jpg",
-    "signature": "signatures/EMP000034.png"
+    "photo": "photos/EMP000034_1798102674.jpg",
+    "signature": "signatures/EMP000034.png",
+    "photoV": 1798102674,
+    "signatureV": ""
   },
   {
     "id": "EMP000006",
