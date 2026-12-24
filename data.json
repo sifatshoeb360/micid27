@@ -268,5 +268,21 @@
     "signature": "signatures/EMP000015.png",
     "photoV": 1798102193,
     "signatureV": ""
+  },
+  {
+    "id": "EMP000088",
+    "name": "AELY MARMA",
+    "designation": "Executive, Front Desk",
+    "department": "",
+    "bloodGroup": "O+",
+    "validTill": "31/12/27",
+    "phone": "",
+    "email": "",
+    "status": "Active",
+    "displayOrder": 19,
+    "photo": "photos/EMP000088_1798111188.jpg",
+    "signature": "signatures/EMP000088_1798111188.png",
+    "photoV": 1798111188,
+    "signatureV": 1798111188
   }
 ]
