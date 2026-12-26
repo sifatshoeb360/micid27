@@ -119,7 +119,7 @@ window.MICCard = (function () {
 
     var maxW = 446, name = MIC.clean(emp.name), des = MIC.clean(emp.designation), bg = MIC.clean(emp.bloodGroup);
     var nameAttr = { x: 155, fill: C.maroon, 'font-family': '"DM Sans",sans-serif', 'font-weight': 700, 'letter-spacing': -1 };
-    var desAttr = { x: 155, fill: '#000000', 'font-family': '"DM Sans",sans-serif', 'font-style': 'italic' };
+    var desAttr = { x: 155, fill: '#000000', 'font-family': '"DM Sans",sans-serif', 'font-style': 'italic', 'font-weight': 700 };
     var nameEls = name ? block(svg, name, nameAttr, maxW, 44, 30, 34, 24) : [];
     var desEls = des ? block(svg, des, desAttr, maxW, 28, 20, 22, 14) : [];
     var compact = nameEls.length > 1 || desEls.length > 1;
