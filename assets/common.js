@@ -18,6 +18,24 @@ window.MIC = (function () {
   function profileUrl(id) { return BASE_URL + '?id=' + encodeURIComponent(normId(id)); }
   function cardUrl(id) { return 'card.html?id=' + encodeURIComponent(normId(id)); }
   function clean(v) { return v == null ? '' : String(v).trim(); }
+  /* Valid-till dates: stored as dd/mm/yyyy. Accepts yyyy-mm-dd (date picker), dd/mm/yyyy and older mm/dd/yy entries. */
+  function validText(v) {
+    var s = clean(v); if (!s) return '';
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return m[3] + '/' + m[2] + '/' + m[1];
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+    if (!m) return s;
+    var a = +m[1], b = +m[2], y = m[3].length === 2 ? '20' + m[3] : m[3], d, mo;
+    if (a > 12) { d = a; mo = b; } else if (b > 12) { mo = a; d = b; } else { d = a; mo = b; }
+    return String(d).padStart(2, '0') + '/' + String(mo).padStart(2, '0') + '/' + y;
+  }
+  /* dd/mm/yyyy (stored) -> yyyy-mm-dd (for the date input) */
+  function toIsoDate(v) {
+    var s = validText(v), m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? m[3] + '-' + m[2] + '-' + m[1] : '';
+  }
+  /* yyyy-mm-dd (date input) -> dd/mm/yyyy (stored) */
+  function fromIsoDate(iso) { return validText(iso); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -52,5 +70,5 @@ window.MIC = (function () {
   function assetSrc(path, v) { return path ? path + '?v=' + (v || Date.now()) : ''; }
 
   return { BASE_URL: BASE_URL, COMPANY: COMPANY, normId: normId, profileUrl: profileUrl, cardUrl: cardUrl,
-    clean: clean, esc: esc, isActive: isActive, sortEmployees: sortEmployees, loadEmployees: loadEmployees, assetSrc: assetSrc };
+    clean: clean, esc: esc, validText: validText, toIsoDate: toIsoDate, fromIsoDate: fromIsoDate, isActive: isActive, sortEmployees: sortEmployees, loadEmployees: loadEmployees, assetSrc: assetSrc };
 })();

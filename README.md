@@ -54,6 +54,16 @@ Open `cards.html` (also linked from Admin → **All ID cards**). Every active em
 ## Save check
 After every save the app reads the uploaded photo and signature back from GitHub and compares their checksums. The message tells you whether the photo and signature were uploaded or left unchanged. If GitHub still has an older file, you see an error and should save again.
 
+## Print options (cards.html)
+- **A4 print sheet (PDF):** 9 cards per A4 page at actual size (55 × 85 mm), with crop marks. Page 1 holds the fronts, page 2 the backs, then the next 9 cards follow. If some cards are ticked, only those are used; otherwise all shown cards.
+- **CMYK colours:** tick before exporting. The file uses a basic RGB-to-CMYK conversion. For exact colours, the printer's ICC profile should be applied in their software.
+- **Press version / ZIP:** unchanged; CMYK can be combined with them.
+
+## Card text and links
+- Designation, blood group, employee ID, signature labels and the back text are black. Name, icons and the Valid Till banner keep their colours.
+- The scanned QR link (`?id=…`) opens one employee's profile only; there is no "All employees" button on that page.
+- Valid Till is picked from a calendar in Admin and stored as dd/mm/yyyy.
+
 ## Vendored libraries and fonts
 `assets/vendor/qrcode.js` (qrcode-generator), `assets/vendor/JsBarcode.all.min.js`, `assets/vendor/xlsx.full.min.js` (SheetJS 0.18.5, Apache-2.0, see `xlsx-LICENSE.txt`), `assets/vendor/pdf-lib.min.js` (MIT), `assets/vendor/jszip.min.js` (MIT, dual license), and WOFF2 fonts in `assets/fonts/` (DM Sans, Caladea, League Spartan; all open fonts under the SIL OFL).
 

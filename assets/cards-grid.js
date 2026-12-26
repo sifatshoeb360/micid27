@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg', XLINK = 'http://www.w3.org/1999/xlink';
-  var DPI = 600;
+  var DPI = 600, SHEET_DPI = 300;
   var FONTS = [
     ['DM Sans', 700, 'normal', 'dm-sans-latin-700-normal.woff2'],
     ['DM Sans', 400, 'italic', 'dm-sans-latin-400-italic.woff2'],
@@ -77,7 +77,8 @@
     c.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:xlink', XLINK);
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(c);
   }
-  function rasterize(svgString, wPx, hPx) {
+  /* ---------- rasterising ---------- */
+  function rasterCanvas(svgString, wPx, hPx) {
     return new Promise(function (res, rej) {
       var url = URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml' }));
       var img = new Image();
@@ -85,61 +86,105 @@
         var c = document.createElement('canvas'); c.width = wPx; c.height = hPx;
         var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, wPx, hPx);
         x.drawImage(img, 0, 0, wPx, hPx);
-        URL.revokeObjectURL(url);
-        c.toBlob(function (b) { b.arrayBuffer().then(res, rej); }, 'image/png');
+        URL.revokeObjectURL(url); res(c);
       };
       img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('A card could not be drawn.')); };
       img.src = url;
     });
   }
-
-  /* Press: 2 mm bleed + crop marks on an 8 mm margin. Print: exact 55 x 85 mm. */
-  function marks(page) {
-    var L = 8, R = 63, B0 = 8, T = 93, off = 3, len = 4, rgb = PDFLib.rgb(0, 0, 0);
-    function seg(x1, y1, x2, y2) {
-      page.drawLine({ start: { x: mm(x1), y: mm(y1) }, end: { x: mm(x2), y: mm(y2) }, thickness: 0.25, color: rgb });
+  function canvasPng(canvas) {
+    return new Promise(function (res) {
+      canvas.toBlob(function (b) { b.arrayBuffer().then(function (ab) { res(new Uint8Array(ab)); }); }, 'image/png');
+    });
+  }
+  /* Basic RGB -> CMYK (no printer profile). The printer's ICC profile gives the final colours. */
+  function cmykBytes(canvas) {
+    var w = canvas.width, h = canvas.height, d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    var out = new Uint8Array(w * h * 4);
+    for (var i = 0, j = 0; i < d.length; i += 4, j += 4) {
+      var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+      var k = 1 - Math.max(r, g, b), c = 0, m = 0, y = 0;
+      if (k < 1) { c = (1 - r - k) / (1 - k); m = (1 - g - k) / (1 - k); y = (1 - b - k) / (1 - k); }
+      out[j] = Math.round(c * 255); out[j + 1] = Math.round(m * 255); out[j + 2] = Math.round(y * 255); out[j + 3] = Math.round(k * 255);
     }
-    [L, R].forEach(function (x) { seg(x, T + off, x, T + off + len); seg(x, B0 - off, x, B0 - off - len); });
-    [B0, T].forEach(function (y) { seg(L - off, y, L - off - len, y); seg(R + off, y, R + off + len, y); });
+    return out;
   }
-  function buildPdf(frontPng, backPng, press) {
+
+  /* ---------- PDF helpers ---------- */
+  var uid = 0;
+  var pt = function (v) { return v * 72 / 25.4; };
+  function embedCanvas(doc, canvas, cmyk) {
+    if (!cmyk) return canvasPng(canvas).then(function (bytes) { return doc.embedPng(bytes).then(function (img) { return { pdf: img }; }); });
+    var stream = doc.context.flateStream(cmykBytes(canvas), {
+      Type: PDFLib.PDFName.of('XObject'), Subtype: PDFLib.PDFName.of('Image'),
+      Width: PDFLib.PDFNumber.of(canvas.width), Height: PDFLib.PDFNumber.of(canvas.height),
+      ColorSpace: PDFLib.PDFName.of('DeviceCMYK'), BitsPerComponent: PDFLib.PDFNumber.of(8)
+    });
+    return Promise.resolve({ ref: doc.context.register(stream), name: 'Im' + (++uid) });
+  }
+  /* x, y, w, h in mm */
+  function drawEmb(page, e, x, y, w, h) {
+    if (e.pdf) return page.drawImage(e.pdf, { x: pt(x), y: pt(y), width: pt(w), height: pt(h) });
+    var nm = page.node.newXObject(e.name, e.ref); // pdf-lib returns the resource name it actually registered
+    page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(pt(w), 0, 0, pt(h), pt(x), pt(y)),
+      PDFLib.drawObject(nm), PDFLib.popGraphicsState());
+  }
+  /* Crop marks around a trim box (all in mm). Drawn outside the 2 mm bleed. */
+  function cropMarks(page, L, Bo, R, T) {
+    var off = 3, len = 4, rgb = PDFLib.rgb(0, 0, 0);
+    function seg(x1, y1, x2, y2) { page.drawLine({ start: { x: pt(x1), y: pt(y1) }, end: { x: pt(x2), y: pt(y2) }, thickness: 0.25, color: rgb }); }
+    [L, R].forEach(function (x) { seg(x, T + off, x, T + off + len); seg(x, Bo - off, x, Bo - off - len); });
+    [Bo, T].forEach(function (y) { seg(L - off, y, L - off - len, y); seg(R + off, y, R + off + len, y); });
+  }
+  /* One card per page: front, then back. Press = 2 mm bleed + crop marks on an 8 mm margin. */
+  function buildCardPdf(front, back, press, cmyk) {
     var M = press ? 8 : 0, B = press ? 2 : 0;
-    return PDFLib.PDFDocument.create().then(function (doc) {
-      return [frontPng, backPng].reduce(function (p, png) {
-        return p.then(function () {
-          return doc.embedPng(png).then(function (img) {
-            var page = doc.addPage([mm(55 + 2 * M), mm(85 + 2 * M)]);
-            page.drawImage(img, { x: mm(M - B), y: mm(M - B), width: mm(55 + 2 * B), height: mm(85 + 2 * B) });
-            if (press) marks(page);
+    var doc;
+    return PDFLib.PDFDocument.create().then(function (d) { doc = d; return Promise.all([embedCanvas(doc, front, cmyk), embedCanvas(doc, back, cmyk)]); })
+      .then(function (embs) {
+        return embs.reduce(function (p, e) {
+          return p.then(function () {
+            var page = doc.addPage([pt(55 + 2 * M), pt(85 + 2 * M)]);
+            drawEmb(page, e, M - B, M - B, 55 + 2 * B, 85 + 2 * B);
+            if (press) cropMarks(page, M, M, M + 55, M + 85);
           });
-        });
-      }, Promise.resolve()).then(function () { return doc.save(); });
-    });
+        }, Promise.resolve());
+      }).then(function () { return doc.save(); });
   }
 
-  /* One employee -> { pdf: Uint8Array, svgs: {front, back} } */
-  function exportOne(emp, opts) {
-    var bleed = !!opts.press, dpi = DPI;
-    return renderSides(emp, bleed).then(function (sides) {
-      var wMm = bleed ? 59 : 55, hMm = bleed ? 89 : 85;
-      var wPx = Math.round(wMm / 25.4 * dpi), hPx = Math.round(hMm / 25.4 * dpi);
-      var fsvg = svgText(sides.front, wPx + 'px', hPx + 'px'), bsvg = svgText(sides.back, wPx + 'px', hPx + 'px');
-      return Promise.all([rasterize(fsvg, wPx, hPx), rasterize(bsvg, wPx, hPx)]).then(function (pngs) {
-        return buildPdf(new Uint8Array(pngs[0]), new Uint8Array(pngs[1]), bleed);
-      }).then(function (pdf) {
-        var out = { pdf: pdf, svgs: null };
-        if (opts.svg) out.svgs = { front: svgText(sides.front), back: svgText(sides.back) }; // keeps mm sizes: vector
-        return out;
-      });
-    });
+  /* A4 sheet: 3 x 3 cards of 55 x 85 mm (actual size), 10 mm gaps, crop marks. Front page, then back page, for each 9 cards. */
+  var SHEET = { W: 210, H: 297, COLS: 3, ROWS: 3, GAP: 10, CW: 55, CH: 85 };
+  function sheetCell(i) {
+    var gx = (SHEET.W - (SHEET.COLS * SHEET.CW + (SHEET.COLS - 1) * SHEET.GAP)) / 2;
+    var gy = (SHEET.H - (SHEET.ROWS * SHEET.CH + (SHEET.ROWS - 1) * SHEET.GAP)) / 2;
+    var col = i % SHEET.COLS, row = Math.floor(i / SHEET.COLS);
+    var x = gx + col * (SHEET.CW + SHEET.GAP), bottomDown = gy + row * (SHEET.CH + SHEET.GAP) + SHEET.CH;
+    return { x: x, y: SHEET.H - bottomDown };
   }
 
+  /* ---------- export ---------- */
   function saveBlob(blob, name) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
   }
-  function exportZip(list, opts, btn) {
+  /* One employee -> { pdf: Uint8Array, svgs: {front, back} | null } */
+  function exportOne(emp, opts) {
+    var press = !!opts.press, dpi = DPI;
+    return renderSides(emp, press).then(function (sides) {
+      var wMm = press ? 59 : 55, hMm = press ? 89 : 85;
+      var wPx = Math.round(wMm / 25.4 * dpi), hPx = Math.round(hMm / 25.4 * dpi);
+      return Promise.all([rasterCanvas(svgText(sides.front, wPx + 'px', hPx + 'px'), wPx, hPx),
+                          rasterCanvas(svgText(sides.back, wPx + 'px', hPx + 'px'), wPx, hPx)])
+        .then(function (cv) { return buildCardPdf(cv[0], cv[1], press, !!opts.cmyk); })
+        .then(function (pdf) {
+          var out = { pdf: pdf, svgs: null };
+          if (opts.svg) out.svgs = { front: svgText(sides.front), back: svgText(sides.back) }; // vector, mm sizes
+          return out;
+        });
+    });
+  }
+  function exportZip(list, opts) {
     if (!list.length) { toast('Nothing selected.', 'err'); return; }
     var zip = new JSZip(), i = 0, failed = [];
     setBusy(true);
@@ -159,7 +204,7 @@
       return zip.generateAsync({ type: 'blob', compression: 'STORE' });
     }).then(function (blob) {
       var d = new Date().toISOString().slice(0, 10);
-      saveBlob(blob, 'MRIDHA_ID_CARDS_' + d + (opts.press ? '_press' : '') + '.zip');
+      saveBlob(blob, 'MRIDHA_ID_CARDS_' + d + (opts.press ? '_press' : '') + (opts.cmyk ? '_cmyk' : '') + '.zip');
       progress('Done: ' + (list.length - failed.length) + ' card(s) exported.' + (failed.length ? ' Failed: ' + failed.join(', ') : ''));
     }).catch(function (e) { toast('Export failed: ' + e.message, 'err'); }).then(function () { setBusy(false); });
   }
@@ -169,6 +214,39 @@
       saveBlob(new Blob([r.pdf], { type: 'application/pdf' }), emp.id + '_ID_CARD.pdf');
       progress('Done: ' + emp.id + '_ID_CARD.pdf');
     }).catch(function (e) { toast('Export failed: ' + e.message, 'err'); }).then(function () { setBusy(false); });
+  }
+  function exportSheet(list, opts) {
+    if (!list.length) { toast('Nothing selected.', 'err'); return; }
+    setBusy(true);
+    var doc, cards = [], i = 0;
+    return PDFLib.PDFDocument.create().then(function (d) { doc = d; }).then(function () {
+      return list.reduce(function (p, emp) {
+        return p.then(function () {
+          i++; progress('Drawing card ' + i + ' of ' + list.length + ': ' + emp.id + '…');
+          return renderSides(emp, false).then(function (sides) {
+            var wPx = Math.round(55 / 25.4 * SHEET_DPI), hPx = Math.round(85 / 25.4 * SHEET_DPI);
+            return Promise.all([rasterCanvas(svgText(sides.front, wPx + 'px', hPx + 'px'), wPx, hPx),
+                                rasterCanvas(svgText(sides.back, wPx + 'px', hPx + 'px'), wPx, hPx)]);
+          }).then(function (cv) {
+            return Promise.all([embedCanvas(doc, cv[0], !!opts.cmyk), embedCanvas(doc, cv[1], !!opts.cmyk)]);
+          }).then(function (e) { cards.push({ front: e[0], back: e[1] }); });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      progress('Building A4 pages…');
+      for (var s = 0; s < cards.length; s += SHEET.COLS * SHEET.ROWS) {
+        var chunk = cards.slice(s, s + SHEET.COLS * SHEET.ROWS);
+        ['front', 'back'].forEach(function (side) {
+          var page = doc.addPage([pt(SHEET.W), pt(SHEET.H)]);
+          chunk.forEach(function (c, k) { var cell = sheetCell(k); drawEmb(page, c[side], cell.x, cell.y, SHEET.CW, SHEET.CH); });
+          chunk.forEach(function (c, k) { var cell = sheetCell(k); cropMarks(page, cell.x, cell.y, cell.x + SHEET.CW, cell.y + SHEET.CH); });
+        });
+      }
+      return doc.save();
+    }).then(function (bytes) {
+      saveBlob(new Blob([bytes], { type: 'application/pdf' }), 'MRIDHA_ID_CARDS_A4' + (opts.cmyk ? '_cmyk' : '') + '.pdf');
+      progress('Done: ' + list.length + ' card(s) on A4 sheets (front page, then back page).');
+    }).catch(function (e) { toast('A4 export failed: ' + e.message, 'err'); }).then(function () { setBusy(false); });
   }
 
   /* ---------- grid ---------- */
@@ -228,9 +306,9 @@
     Array.prototype.forEach.call(document.querySelectorAll('#grid .pickbox'), function (c) { if (c.checked) ids[c.value] = 1; });
     return list.filter(function (e) { return ids[e.id]; });
   }
-  function currentOpts() { return { press: $('press').checked, svg: $('svg').checked }; }
+  function currentOpts() { return { press: $('press').checked, svg: $('svg').checked, cmyk: $('cmyk').checked }; }
   function setBusy(on) {
-    ['dlAll', 'dlSel', 'selAll', 'selNone'].forEach(function (id) { $(id).disabled = on; });
+    ['dlAll', 'dlSel', 'a4', 'selAll', 'selNone'].forEach(function (id) { $(id).disabled = on; });
   }
   function progress(t) { $('prog').textContent = t; }
   function toast(t, kind) { var el = $('toast'); el.textContent = t; el.className = kind || ''; el.hidden = false; setTimeout(function () { el.hidden = true; }, 6000); }
@@ -253,6 +331,9 @@
     Array.prototype.forEach.call(document.querySelectorAll('#grid .pickbox'), function (c) { c.checked = false; });
   });
   $('dlAll').addEventListener('click', function () { exportZip(visibleList(), currentOpts()); });
+  $('a4').addEventListener('click', function () {
+    var s = selectedList(); exportSheet(s.length ? s : visibleList(), currentOpts());
+  });
   $('dlSel').addEventListener('click', function () {
     var s = selectedList(); if (!s.length) { toast('Tick the cards you want first.', 'err'); return; }
     exportZip(s, currentOpts());

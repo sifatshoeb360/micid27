@@ -200,6 +200,7 @@
   function startEdit(e) {
     resetForm(); S.editing = e.id;
     Object.keys(F).forEach(function (k) { $(F[k]).value = e[k] == null ? (k === 'status' ? 'Active' : '') : e[k]; });
+    $('f_valid').value = MIC.toIsoDate(e.validTill);
     $('f_id').readOnly = true; $('formTitle').textContent = 'Edit ' + e.id; $('cancelEdit').hidden = false;
     $('idHint').textContent = 'Employee ID is locked so the profile URL never changes. Leave the file inputs empty to keep the current photo and signature.';
     if (e.photo) { var i = new Image(); i.alt = 'Current photo'; i.src = MIC.assetSrc(e.photo, e.photoV); $('photoPrev').appendChild(i); }
@@ -233,7 +234,7 @@
         if (!isFinite(ord)) ord = isFinite(parseFloat(prev.displayOrder)) ? parseFloat(prev.displayOrder) : list.reduce(function (m, e) { return Math.max(m, parseFloat(e.displayOrder) || 0); }, 0) + 1;
         var rec = {
           id: id, name: $('f_name').value.trim(), designation: $('f_des').value.trim(), department: $('f_dep').value.trim(),
-          bloodGroup: $('f_bg').value.trim(), validTill: $('f_valid').value.trim(), phone: $('f_phone').value.trim(), email: $('f_email').value.trim(),
+          bloodGroup: $('f_bg').value.trim(), validTill: MIC.fromIsoDate($('f_valid').value), phone: $('f_phone').value.trim(), email: $('f_email').value.trim(),
           status: $('f_status').value, displayOrder: ord,
           photo: photoF ? photoPath : (prev.photo || ''),
           signature: sigF ? sigPath : (prev.signature || ''),

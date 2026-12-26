@@ -124,13 +124,12 @@
       row('Blood group', clean(e.bloodGroup) ? esc(e.bloodGroup) : '') +
       row('Mobile', phone ? '<a href="tel:' + esc(phone.replace(/[^\d+]/g, '')) + '">' + esc(phone) + '</a>' : '') +
       row('Email', mail ? '<a href="mailto:' + esc(mail) + '">' + esc(mail) + '</a>' : '') +
-      row('Valid till', clean(e.validTill) ? esc(e.validTill) : '') +
+      row('Valid till', MIC.validText(e.validTill) ? esc(MIC.validText(e.validTill)) : '') +
       row('Office phone', '<a href="tel:' + esc(C.phone.replace(/[^\d+]/g, '')) + '">' + esc(C.phone) + '</a>') +
       row('Office email', '<a href="mailto:' + C.email + '">' + esc(C.email) + '</a>') +
       row('Office address', esc(C.address)) + '</dl>' +
       '<div class="cardbox"><h2>ID Card: Front</h2><div class="sheet" id="cf"></div><h2>ID Card: Back</h2><div class="sheet" id="cb"></div></div>' +
-      '<div class="btns"><a class="btn p" href="' + esc(MIC.cardUrl(e.id) + '&print=1') + '">Download / Print PDF</a>' +
-      '<a class="btn s" href="./">All employees</a></div></div></div>';
+      '<div class="btns"><a class="btn p" href="' + esc(MIC.cardUrl(e.id) + '&print=1') + '">Download / Print PDF</a></div></div></div>';
     MICCard.render(e, document.getElementById('cf'), document.getElementById('cb'), {}).catch(function () {});
   }
 

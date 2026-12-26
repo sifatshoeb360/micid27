@@ -119,7 +119,7 @@ window.MICCard = (function () {
 
     var maxW = 446, name = MIC.clean(emp.name), des = MIC.clean(emp.designation), bg = MIC.clean(emp.bloodGroup);
     var nameAttr = { x: 155, fill: C.maroon, 'font-family': '"DM Sans",sans-serif', 'font-weight': 700, 'letter-spacing': -1 };
-    var desAttr = { x: 155, fill: C.maroon, 'font-family': '"DM Sans",sans-serif', 'font-style': 'italic' };
+    var desAttr = { x: 155, fill: '#000000', 'font-family': '"DM Sans",sans-serif', 'font-style': 'italic' };
     var nameEls = name ? block(svg, name, nameAttr, maxW, 44, 30, 34, 24) : [];
     var desEls = des ? block(svg, des, desAttr, maxW, 28, 20, 22, 14) : [];
     var compact = nameEls.length > 1 || desEls.length > 1;
@@ -129,7 +129,7 @@ window.MICCard = (function () {
     desEls.forEach(function (t, i) { t.setAttribute('y', y); y += (i < desEls.length - 1) ? 23 : 0; });
     if (desEls.length) y += compact ? 34 : 53; else if (nameEls.length) y += 10;
     var infoSize = compact ? 27 : 32, infoGap = compact ? 30 : 46;
-    var info = { x: 155, fill: C.maroon, 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': infoSize };
+    var info = { x: 155, fill: '#000000', 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': infoSize };
     function infoLine(str) { var a2 = {}; for (var k in info) a2[k] = info[k]; a2.y = y; fit(txt(svg, str, a2), maxW, 16); }
     if (bg) { infoLine('Blood Group: ' + bg); y += infoGap; }
     infoLine('Employee ID: ' + emp.id);
@@ -139,7 +139,7 @@ window.MICCard = (function () {
       svg.appendChild(el('image', { href: imgs.sig.src, x: 380 - sw / 2, y: 858 - sh, width: sw, height: sh, preserveAspectRatio: 'none', style: 'mix-blend-mode:multiply' }));
     }
     svg.appendChild(el('line', { x1: 275, y1: 861, x2: 485, y2: 861, stroke: C.maroon, 'stroke-width': 3, 'stroke-dasharray': '1.6 2.2' }));
-    txt(svg, 'Card Holder\u2019s Signature', { x: 380, y: 881, 'text-anchor': 'middle', fill: C.maroon, 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': 19.5 });
+    txt(svg, 'Card Holder\u2019s Signature', { x: 380, y: 881, 'text-anchor': 'middle', fill: '#000000', 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': 19.5 });
 
     // Code-128 barcode of Employee ID only
     var bs = document.createElementNS(NS, 'svg');
@@ -162,10 +162,10 @@ window.MICCard = (function () {
     svg.appendChild(el('rect', { x: 129, y: 146, width: W - 129 + 40, height: 612, fill: C.paper2 }));
     svg.appendChild(el('rect', { x: 129, y: 143, width: W - 129 + 40, height: 4, fill: C.line }));
     svg.appendChild(el('rect', { x: 129, y: 758, width: W - 129 + 40, height: 4, fill: C.line }));
-    var vt = MIC.clean(emp.validTill);
+    var vt = MIC.validText(emp.validTill);
     if (vt) {
       svg.appendChild(el('rect', { x: 215, y: 176, width: 348, height: 52, rx: 26, fill: C.maroon }));
-      var p = txt(svg, 'Valid Till ' + vt, { x: 389, y: 213, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'Caladea,Cambria,serif', 'font-size': 34 });
+      var p = txt(svg, 'Valid Till ' + vt, { x: 389, y: 213, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': 34 });
       fit(p, 320, 20);
     }
     var icons = {
@@ -184,7 +184,7 @@ window.MICCard = (function () {
       } else g.appendChild(el('path', { d: icons[kind], 'fill-rule': 'evenodd' }));
       svg.appendChild(g);
     }
-    var ca = { 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, fill: C.maroon, 'font-size': 31 };
+    var ca = { 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, fill: '#000000', 'font-size': 31 };
     function line(str, y, extra) {
       var a = {}; for (var k in ca) a[k] = ca[k]; a.x = 207; a.y = y; for (var j in extra || {}) a[j] = extra[j];
       return fit(txt(svg, str, a) && svg.lastChild, 435, 18), svg.lastChild;
@@ -195,10 +195,10 @@ window.MICCard = (function () {
     icon(485, 'pin'); CO.addressLines.forEach(function (l, i) { line(l, 489 + 34 * i); });
 
     // QR code: URL only, error correction L, white quiet zone
-    svg.appendChild(el('rect', { x: 282, y: 575, width: 196, height: 187, fill: '#fff' }));
+    svg.appendChild(el('rect', { x: 275, y: 571, width: 208, height: 184, fill: '#fff' }));
     try {
       var qr = qrcode(0, 'L'); qr.addData(MIC.profileUrl(emp.id)); qr.make();
-      var n = qr.getModuleCount(), m = 168 / n, d = '';
+      var n = qr.getModuleCount(), m = 180 / n, d = '';
       for (var r = 0; r < n; r++) {
         var c = 0;
         while (c < n) {
@@ -206,18 +206,18 @@ window.MICCard = (function () {
           else c++;
         }
       }
-      svg.appendChild(el('path', { d: d, fill: '#000', 'shape-rendering': 'crispEdges', transform: 'translate(297,584.5)' }));
+      svg.appendChild(el('path', { d: d, fill: '#000', 'shape-rendering': 'crispEdges', transform: 'translate(289,575)' }));
     } catch (err) { console.error('QR failed', err); }
 
     CO.policy.forEach(function (l, i) {
-      fit(txt(svg, l, { x: 379, y: 787 + 27 * i, 'text-anchor': 'middle', fill: '#3a0614', 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': 19.5 }), 500, 12);
+      fit(txt(svg, l, { x: 379, y: 787 + 27 * i, 'text-anchor': 'middle', fill: '#000000', 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': 19.5 }), 500, 12);
     });
     if (imgs.auth) {
       var k = Math.min(190 / imgs.auth.w, 66 / imgs.auth.h), sw = imgs.auth.w * k, sh = imgs.auth.h * k;
       svg.appendChild(el('image', { href: imgs.auth.src, x: 370 - sw / 2, y: 900 - sh, width: sw, height: sh, preserveAspectRatio: 'none', style: 'mix-blend-mode:multiply' }));
     }
     svg.appendChild(el('line', { x1: 221, y1: 903, x2: 517, y2: 903, stroke: C.maroon, 'stroke-width': 3, 'stroke-dasharray': '1.6 2.2' }));
-    txt(svg, 'Authorized Signature', { x: 370, y: 931, 'text-anchor': 'middle', fill: C.maroon, 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': 28 });
+    txt(svg, 'Authorized Signature', { x: 370, y: 931, 'text-anchor': 'middle', fill: '#000000', 'font-family': 'Caladea,Cambria,serif', 'font-weight': 700, 'font-size': 28 });
     return svg;
   }
 

@@ -56,12 +56,14 @@
     <label class="opt"><input type="checkbox" id="inactive"> Include inactive</label>
     <label class="opt"><input type="checkbox" id="press" checked> Press version (2 mm bleed + crop marks)</label>
     <label class="opt"><input type="checkbox" id="svg" checked> Also vector SVG</label>
+    <label class="opt"><input type="checkbox" id="cmyk"> CMYK colours (for press)</label>
   </div>
   <div class="bar" style="margin-top:10px">
     <button type="button" id="selAll">Select all shown</button>
     <button type="button" id="selNone">Clear selection</button>
     <button type="button" id="dlSel">Download selected (ZIP)</button>
     <button type="button" id="dlAll" class="p">Download all shown (ZIP)</button>
+    <button type="button" id="a4">A4 print sheet (PDF)</button>
     <a class="btn" href="admin.html">Admin</a>
   </div>
 </header>
@@ -69,7 +71,7 @@
   <div class="info"><p id="count"></p><p id="prog"></p></div>
   <div id="grid"></div>
   <div id="empty" class="empty" hidden>No employees yet. Add them in the Admin page first.</div>
-  <p class="note">Each card downloads as <strong>EMPID_ID_CARD.pdf</strong> (front on page 1, back on page 2). The ZIP has one PDF per employee; with “Also vector SVG” ticked it also has <strong>svg/EMPID_ID_CARD_front.svg</strong> and <strong>_back.svg</strong>. Press version: exact 55 × 85 mm trim with 2 mm bleed and crop marks, 600 dpi. Install the fonts in <strong>assets/fonts</strong> on your computer before opening the SVG in Illustrator, so the text uses the same typefaces.</p>
+  <p class="note">Each card downloads as <strong>EMPID_ID_CARD.pdf</strong> (front on page 1, back on page 2). The ZIP has one PDF per employee; with “Also vector SVG” ticked it also has <strong>svg/EMPID_ID_CARD_front.svg</strong> and <strong>_back.svg</strong>. Press version: exact 55 × 85 mm trim with 2 mm bleed and crop marks, 600 dpi. A4 print sheet: 9 cards per page at actual size (55 × 85 mm), page 1 fronts then page 2 backs, with crop marks. CMYK colours: a basic conversion; ask the press for their ICC profile if they need exact colours. Install the fonts in <strong>assets/fonts</strong> on your computer before opening the SVG in Illustrator, so the text uses the same typefaces.</p>
 </main>
 <div id="exp-host" style="position:fixed;left:-10000px;top:0;visibility:hidden;width:900px;height:1400px;overflow:hidden" aria-hidden="true"></div>
 <div id="toast" hidden></div>
